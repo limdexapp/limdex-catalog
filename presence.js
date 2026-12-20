@@ -1,13 +1,13 @@
+// This fixed POST needs no response. The extension CSP limits outbound connections.
 // Presence is separate from Stage. Never send page data or call the native host here.
 const PRESENCE_ALARM = 'limdex-presence';
 
 async function announcePresence() {
   try {
     await fetch('http://127.0.0.1:5100/api/extensions/presence/catalog', {
-      method: 'POST',
+      method: 'POST', mode: 'no-cors',
       body: 'limdex-presence-v1',
       credentials: 'omit',
-      redirect: 'error',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(3000),
