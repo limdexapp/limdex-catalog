@@ -8,8 +8,8 @@ python tools/package_stores.py --from-source
 
 No network connection, Git repository, Node.js or third-party packages are required. Compare the SHA-256 of each ZIP in `build/stores` with the file submitted for the corresponding store. The build runs on Windows, macOS and Linux. For an exact reproduction, use the original extracted files with their original line endings.
 
-- `limdex-catalog-firefox-1.3.0.zip` is the desktop Firefox extension.
-- `limdex-catalog-chrome-1.3.0.zip` is the desktop Chrome extension.
+- `limdex-catalog-firefox-1.3.1.zip` is the desktop Firefox extension.
+- `limdex-catalog-chrome-1.3.1.zip` is the desktop Chrome extension.
 
 The root manifest provides the shared name, version, popup and icons. Load the generated extension for testing. The source folder includes partial input files for an optional companion edition and cannot be loaded as an extension.
 

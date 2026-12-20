@@ -992,6 +992,8 @@ function loadPresence() {
   const manifest = JSON.parse(read('manifest.json'));
   assert.deepStrictEqual(manifest.background, {service_worker: 'presence.js'});
   assert.deepStrictEqual(manifest.permissions.slice().sort(), ['activeTab', 'alarms', 'nativeMessaging', 'storage']);
+  assert.strictEqual(manifest.content_security_policy.extension_pages.split('connect-src ')[1],
+    "'self' http://127.0.0.1:5100/api/extensions/presence/catalog");
   assert.strictEqual(manifest.host_permissions, undefined);
   assert.strictEqual(manifest.optional_host_permissions, undefined);
   vm.runInNewContext(read(manifest.background.service_worker), {
@@ -1032,8 +1034,8 @@ test('a failed presence signal waits for the next tick and sends only a fixed lo
   for (const message of messages) {
     assert.deepStrictEqual(message, {
       url: 'http://127.0.0.1:5100/api/extensions/presence/catalog',
-      method: 'POST', body: 'limdex-presence-v1',
-      credentials: 'omit', redirect: 'error', cache: 'no-store',
+      method: 'POST', mode: 'no-cors', body: 'limdex-presence-v1',
+      credentials: 'omit', cache: 'no-store',
       referrerPolicy: 'no-referrer', signal: 3000,
     });
   }
