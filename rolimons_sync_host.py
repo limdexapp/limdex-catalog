@@ -10,6 +10,7 @@ If both the dist and source configurations exist, stage into both.
 Stdlib only. Exits when stdin closes.
 """
 
+from contextlib import contextmanager
 import json
 import os
 import struct
@@ -72,6 +73,20 @@ def clean_filters(value):
     return out
 
 
+@contextmanager
+def settings_lock(path):
+    """Serialize staging with Market and Credential Sync. Never decrypt settings."""
+    with open(path + ".lock", "a+b") as lock:
+        lock.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield  # Closing releases the lock, including after a failed replace.
+
+
 def handle_message(raw):
     """Merge one raw stdin frame into every existing config location."""
     try:
@@ -95,30 +110,31 @@ def handle_message(raw):
     for path in targets:
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            cfg = {}
-            if os.path.isfile(path):
-                with open(path, "r", encoding="utf-8") as fh:
-                    cfg = json.load(fh)
-                if not isinstance(cfg, dict):
-                    raise ValueError("config root is not an object")
-            ad = cfg.setdefault("adurite", {})
-            if not isinstance(ad, dict):
-                raise ValueError("adurite section is not an object")
-            # STAGING only: the App's Deals-tab "App Export" button is what
-            # actually copies this into snipe_item_ids. Never touch the live
-            # snipe list here.
-            staged = {"ids": ids, "saved_at": int(time.time())}
-            if filters is not None:
-                staged["filters"] = filters
-            ad["pending_app_export"] = staged
-            tmp = "%s.host-%d.tmp" % (path, os.getpid())
-            try:
-                with open(tmp, "w", encoding="utf-8") as fh:
-                    json.dump(cfg, fh, indent=2)
-                os.replace(tmp, path)
-            finally:
-                if os.path.exists(tmp):
-                    os.remove(tmp)
+            with settings_lock(path):
+                cfg = {}
+                if os.path.isfile(path):
+                    with open(path, "r", encoding="utf-8") as fh:
+                        cfg = json.load(fh)
+                    if not isinstance(cfg, dict):
+                        raise ValueError("config root is not an object")
+                ad = cfg.setdefault("adurite", {})
+                if not isinstance(ad, dict):
+                    raise ValueError("adurite section is not an object")
+                # STAGING only: the App's Deals-tab "App Export" button is what
+                # actually copies this into snipe_item_ids. Never touch the live
+                # snipe list here.
+                staged = {"ids": ids, "saved_at": int(time.time())}
+                if filters is not None:
+                    staged["filters"] = filters
+                ad["pending_app_export"] = staged
+                tmp = "%s.host-%d.tmp" % (path, os.getpid())
+                try:
+                    with open(tmp, "w", encoding="utf-8") as fh:
+                        json.dump(cfg, fh, indent=2)
+                    os.replace(tmp, path)
+                finally:
+                    if os.path.exists(tmp):
+                        os.remove(tmp)
             written += 1
         except (ValueError, OSError):
             # One locked/corrupt target must not abort the remaining ones.
