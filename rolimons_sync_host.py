@@ -32,11 +32,14 @@ def config_paths():
         raise FileNotFoundError("Place Rolimons Extension beside Rolimons Ecosystem first.")
     dist_cfg = os.path.join(root, "dist", "data", "config.json")
     src_cfg = os.path.join(root, "data", "config.json")
-    # The packaged app may receive an export before its first settings save.
+    # Do not create dist/data before Market has imported existing source data.
+    # A packaged-only install can receive an export before its first save.
     targets = []
-    if os.path.isfile(dist_cfg) or os.path.isfile(os.path.join(root, "dist", "RolimonsApp.exe")):
+    source_exists = os.path.isdir(os.path.dirname(src_cfg))
+    dist_exists = os.path.isdir(os.path.dirname(dist_cfg))
+    if dist_exists or (not source_exists and os.path.isfile(os.path.join(root, "dist", "RolimonsApp.exe"))):
         targets.append(dist_cfg)
-    if os.path.isfile(src_cfg):
+    if source_exists:
         targets.append(src_cfg)
     return targets or [src_cfg]  # fresh install: create in the tree
 
