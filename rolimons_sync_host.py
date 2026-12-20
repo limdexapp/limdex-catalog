@@ -110,6 +110,9 @@ def handle_message(raw):
         targets = config_paths()
     except FileNotFoundError as exc:
         return {"ok": False, "error": str(exc)}
+    # A first Market launch locks the source config until dist/data is ready.
+    # If it won the lock after our initial lookup, include its new copy too.
+    source_only = len(targets) == 1 and targets[0] == os.path.join(app_root(), "data", "config.json")
     for path in targets:
         try:
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -138,6 +141,11 @@ def handle_message(raw):
                 finally:
                     if os.path.exists(tmp):
                         os.remove(tmp)
+                if source_only:
+                    source_only = False
+                    packaged = os.path.join(app_root(), "dist", "data", "config.json")
+                    if os.path.isdir(os.path.dirname(packaged)):
+                        targets.append(packaged)
             written += 1
         except (ValueError, OSError):
             # One locked/corrupt target must not abort the remaining ones.

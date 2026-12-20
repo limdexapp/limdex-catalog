@@ -54,6 +54,27 @@ class StagingTests(unittest.TestCase):
         for path in (self.source, self.package):
             self.assertEqual(json.loads(path.read_text())["adurite"]["pending_app_export"]["ids"], [12, 33])
 
+    def test_packaged_import_completes_between_discovery_and_write(self):
+        from contextlib import contextmanager
+        self.source.parent.mkdir()
+        self.source.write_text('{"marker":"kept"}')
+        original = host.settings_lock
+
+        @contextmanager
+        def after_import(path):
+            if Path(path) == self.source:
+                self.package.parent.mkdir(parents=True)
+                self.package.write_bytes(self.source.read_bytes())
+            with original(path):
+                yield
+
+        with patch.object(host, "settings_lock", after_import):
+            self.stage(files=2)
+        for p in (self.source, self.package):
+            data = json.loads(p.read_bytes())
+            self.assertEqual(data["marker"], "kept")
+            self.assertEqual(data["adurite"]["pending_app_export"]["ids"], [12, 33])
+
     def test_existing_configs_keep_independent_active_lists(self):
         for path, item in [(self.source, 10), (self.package, 20)]:
             path.parent.mkdir(parents=True)
