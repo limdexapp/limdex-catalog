@@ -48,6 +48,24 @@ class StagingTests(unittest.TestCase):
             self.assertEqual(cfg["snipe_item_ids"], [item])
             self.assertEqual(cfg["pending_app_export"]["ids"], [12, 33])
 
+    def test_staging_preserves_opaque_settings_after_a_concurrent_sync(self):
+        from contextlib import contextmanager
+        self.source.parent.mkdir()
+        self.source.write_text('{"_limdex_dpapi":"before"}')
+        original = host.settings_lock
+
+        @contextmanager
+        def after_sync(path):
+            with original(path):
+                self.source.write_text('{"_limdex_dpapi":"after"}')
+                yield
+
+        with patch.object(host, "settings_lock", after_sync):
+            self.stage()
+        data = json.loads(self.source.read_text())
+        self.assertEqual(data["_limdex_dpapi"], "after")
+        self.assertEqual(data["adurite"]["pending_app_export"]["ids"], [12, 33])
+
     def test_malformed_id_input_does_not_modify_data(self):
         self.assertFalse(host.handle_message(b'{"snipe_item_ids":123}')["ok"])
         self.assertFalse(self.source.exists())
@@ -60,7 +78,9 @@ class StagingTests(unittest.TestCase):
             result = host.handle_message(b'{"snipe_item_ids":[101]}')
         self.assertFalse(result["ok"])
         self.assertNotIn(str(self.source), result["error"])
-        self.assertEqual(list(self.source.parent.iterdir()), [self.source])
+        lock = self.source.with_suffix(".json.lock")
+        self.assertEqual(lock.read_bytes(), b"")
+        self.assertCountEqual(self.source.parent.iterdir(), [self.source, lock])
         self.assertEqual(json.loads(self.source.read_text()), {"marker": "original"})
 
 
