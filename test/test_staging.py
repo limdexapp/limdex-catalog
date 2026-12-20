@@ -38,6 +38,22 @@ class StagingTests(unittest.TestCase):
         self.assertTrue(self.source.exists())
         self.assertFalse(self.package.exists())
 
+    def test_source_data_is_staged_before_packaged_import(self):
+        self.exe.parent.mkdir()
+        self.exe.touch()
+        self.source.parent.mkdir()
+        (self.source.parent / "other-data.json").write_text('{}')
+        self.stage()
+        self.assertEqual(json.loads(self.source.read_text())["adurite"]["pending_app_export"]["ids"], [12, 33])
+        self.assertFalse(self.package.parent.exists())
+
+    def test_both_data_directories_receive_first_config(self):
+        self.source.parent.mkdir()
+        self.package.parent.mkdir(parents=True)
+        self.stage(files=2)
+        for path in (self.source, self.package):
+            self.assertEqual(json.loads(path.read_text())["adurite"]["pending_app_export"]["ids"], [12, 33])
+
     def test_existing_configs_keep_independent_active_lists(self):
         for path, item in [(self.source, 10), (self.package, 20)]:
             path.parent.mkdir(parents=True)
