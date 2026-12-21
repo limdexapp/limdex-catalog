@@ -1,8 +1,10 @@
 # Limdex Catalog
 
-Use Market 0.2.2 or later for automatic detection with the Chrome companion 1.3.1.
-
 Filter the Rolimon’s catalog, save setups and export matching item IDs. No desktop app is required.
+
+[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Chrome companion](https://limdex.app/downloads#catalog) · [Guide](https://limdex.app/docs-catalog) · [Discord support](https://discord.gg/fBh9XFJJyP)
+
+For staging IDs in Market, use the separate Chrome companion with Market 0.2.2 or later.
 
 ![Chrome companion preview with five example item IDs and optional Stage](docs/screenshots/popup.png)
 
