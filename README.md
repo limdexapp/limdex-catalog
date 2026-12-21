@@ -2,21 +2,19 @@
 
 Filter the Rolimon’s catalog, save setups and export matching item IDs. No desktop app is required.
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Chrome companion](https://limdex.app/downloads#catalog) · [Guide](https://limdex.app/docs-catalog) · [Discord support](https://discord.gg/fBh9XFJJyP)
+[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Guide](https://limdex.app/docs-catalog) · [Discord support](https://discord.gg/fBh9XFJJyP)
 
-For staging IDs in Market, use the separate Chrome companion with Market 0.2.2 or later.
+## Catalog 1.4 for Chrome
 
-![Chrome companion preview with five example item IDs and optional Stage](docs/screenshots/popup.png)
+Use the existing Chrome Web Store listing. Allow filtering and reload the catalog. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
 
-[More offline examples](docs/screenshots.md) · [Architecture](docs/architecture.md) · [Limdex projects](https://github.com/limdexapp/limdex)
+To stage selections on Windows, use Market 0.2.4 or later. Enable its optional connector during setup or in **Settings → Extensions → Catalog**. Choose **Connect to Market** in Catalog settings in Chrome and approve the permission. **Send to Market** stages the displayed IDs and filter settings. Review the list before loading it. **Disconnect Market** revokes the browser permission. You can also remove the connector in Market settings.
 
-## Browser store editions
+Existing store users keep their listing and saved preferences. If you used the manual edition, back up your filters and disable that copy before switching. Chrome keeps extension preferences separate by extension ID. Firefox 1.3.1 continues to use the catalog only.
 
-The [store builds](stores/BUILD.md) for desktop Chrome and Firefox filter the Rolimon’s catalog and export IDs. They run on the catalog page only. The only API permission is local storage. Both include saved setups, item exclusions and Drop Detection. **Clear** restores hidden items and switches off Drop Detection. Thresholds and the Drop Detection toggle apply across saved setups.
+[Store builds](stores/BUILD.md) · [Data and permissions](docs/store-privacy.md) · [Limdex projects](https://github.com/limdexapp/limdex)
 
-Store builds omit Deals and player page changes, Market detection and Windows staging. Use one edition at a time. Open the toolbar popup and choose **Allow filtering**, then reload the [catalog](https://www.rolimons.com/catalog) after installing. **Not now** leaves filtering off. To withdraw permission, choose **Turn off** and reload open catalog tabs. Saved data stays in place. Neither store build runs in private windows. Open **Custom Filters**, try **Min Sellers** of 5 and open the toolbar popup. If no items match, choose **Clear** and try again.
-
-In **Configs**, enter a new name and press Enter or choose **Add**. Use **Save** next to a name to update it. **Load** restores that setup. **Remove** lets you hide items by clicking them. Select **Remove** again to follow item links normally. Choose **Clear** to reset the search and filters and show hidden items. Your named setups stay saved.
+## Legacy manual build
 
 For ages 13 and up. If you’re 13–17, a parent or guardian must review and accept the [terms](https://limdex.app/docs-terms.html) with you. See [privacy and removal](SECURITY.md#chrome-web-store-and-firefox-add-ons-builds). The following build and install steps cover the **separate Chrome companion ZIP**.
 

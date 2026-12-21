@@ -12,6 +12,9 @@ else:
     from release_files import ROOT, check_path, revision
 
 TARGETS = ("chrome", "firefox")
+CHROME_VERSION = "1.4.0"
+CHROME_INPUTS = ("profile.js", "deals_uncap.js", "stores/chrome-pages.js", "stores/chrome-filters.js",
+                 "stores/chrome-options.html", "stores/chrome-options.css", "stores/chrome-options.js")
 SHARED = ("icon16.png", "icon32.png", "icon48.png", "icon128.png", "palette.css",
           "scrollbars.css", "LICENSE")
 CATALOG = "https://www.rolimons.com/catalog*"
@@ -40,11 +43,18 @@ def manifest(target):
             "data_collection_permissions": {"required": ["none"]},
         }}
     else:
-        value["minimum_chrome_version"] = "111"
+        value.update(version=CHROME_VERSION, minimum_chrome_version="111",
+                     optional_permissions=["nativeMessaging"],
+                     description="Filter Rolimon’s limiteds, reuse matches on Deals and profiles, export item IDs and optionally send them to Limdex Market.")
+        pages = ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"]
+        value["content_scripts"].extend([
+            dict(matches=pages, js=["matches.js"], world="MAIN", run_at="document_idle"),
+            dict(matches=pages, js=["pages.js"], world="ISOLATED", run_at="document_idle"),
+        ])
     return value
 
 
-def standalone(source, expected):
+def standalone(source, expected, keep=()):
     """Strip only marked companion blocks and fail on incomplete source edits."""
     result = []
     count = 0
@@ -57,7 +67,7 @@ def standalone(source, expected):
             skipping = False
         elif "@companion" in line or "@end-companion" in line:
             raise ValueError("Unexpected companion marker")
-        elif not skipping:
+        elif not skipping or count in keep:
             result.append(line)
     if skipping or count != expected:
         raise ValueError("Unexpected companion blocks")
@@ -75,6 +85,68 @@ def transform(content):
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.transform(content)
+
+
+def chrome_payload(generated, text):
+    """Add opt-in Chrome features without changing the submitted Firefox payload."""
+    # Keep the two match-list writers, never the legacy page-controlled snapshot.
+    main = transform(standalone(text("content.js"), 4, keep=(2, 3)))
+    writer = "localStorage.setItem('rcf_allowed_items', JSON.stringify(getExportIds()));"
+    if main.count(writer) != 2:
+        raise ValueError("Review the matching-ID writers")
+    main = main.replace(writer, "if (reuseMatches) " + writer)
+    wrapper = insert(text("stores/start-main.js"), "startFilters();",
+                     "startFilters(event.data.reuseMatches === true);")
+    wrapper = insert(wrapper, "function startFilters()", "function startFilters(reuseMatches)")
+    generated["content.js"] = insert(wrapper, "// STORE_FILTERS", main)
+    bridge = insert(generated["bridge.js"], "function exportIds(", text("stores/chrome-filters.js") + "\n  function exportIds(")
+    bridge = insert(bridge, "['RCF_EXPORT_REQUEST', 'RCF_CHOICES_REQUEST']",
+                    "['RCF_EXPORT_REQUEST', 'RCF_CHOICES_REQUEST', 'LIMDEX_STAGE_REQUEST']")
+    bridge = insert(bridge, "finish({ ids: verified });", """if (message.type !== 'LIMDEX_STAGE_REQUEST') return finish({ids:verified});
+      try { finish({ids:verified, filters:marketFilters(config)}); }
+      catch { finish({error:'filters'}); }""")
+    bridge = insert(bridge, "type: message.type", "type: choicesOnly ? 'RCF_CHOICES_REQUEST' : 'RCF_EXPORT_REQUEST'")
+    bridge = insert(bridge, "['rcfConsentV1', 'rcfDropCfg']", "['rcfConsentV1', 'rcfDropCfg', 'reuseMatches']")
+    generated["bridge.js"] = insert(bridge, "type: 'LIMDEX_FILTERS_READY'",
+                                    "type: 'LIMDEX_FILTERS_READY', reuseMatches: saved.reuseMatches === true")
+    generated["matches.js"] = """(() => {
+  function start(event) {
+    if (event.source !== window || event.origin !== location.origin ||
+        event.data?.type !== 'LIMDEX_ENABLE_MATCHES') return;
+    window.removeEventListener('message', start);
+    if (/^\\/deals\\/?$/.test(location.pathname)) {
+""" + text("deals_uncap.js") + """
+    } else if (/^\\/player\\/[^/]+\\/?$/.test(location.pathname)) {
+""" + text("profile.js") + """
+    }
+  }
+  window.addEventListener('message', start);
+})();
+"""
+    generated["pages.js"] = text("stores/chrome-pages.js")
+    html = generated["popup.html"]
+    off = html.index('    <button type="button" id="turn-off"')
+    end = html.index('  </div>', off)
+    html = html[:off] + '    <p role="status" id="send-result"></p>\n' + html[end:]
+    download = '<button id="btn-download" disabled>Download</button>'
+    html = insert(html, download, download + '\n      <button id="market-send" hidden disabled>Send to Market</button>')
+    html = html.replace("Drop Detection settings", "Settings").replace('aria-controls="settings-view"', 'aria-controls="preferences"')
+    marker = '<div class="body" id="settings-view"'
+    html = insert(html, marker, text("stores/chrome-options.html") + marker)
+    popup = generated["popup.js"]
+    start = popup.index("document.getElementById('btn-settings').addEventListener")
+    end = popup.index("function clearSettingsFeedback", start)
+    popup = popup[:start] + popup[end:]
+    start = popup.index("  mainView.style.display = 'block';", popup.index("function leaveSettings()"))
+    end = popup.index("  if (refreshOnBack)", start)
+    generated["popup.js"] = popup[:start] + "  showPreferences();\n" + popup[end:]
+    generated["popup.html"] = insert(html, "Copy or download them only when you choose.",
+        "You can also reuse matches on Deals and profiles or send them to Market. Both options start off.")
+    generated["popup.css"] += "\n" + text("stores/chrome-options.css")
+    generated["popup.js"] += "\n" + text("stores/chrome-options.js")
+    generated["consent.js"] = insert(generated["consent.js"], "await api.storage.local.set({ [key]: enabled });",
+        """await api.storage.local.set(enabled ? {[key]: true} : {[key]: false, reuseMatches:false});
+      if (!enabled) await chrome.permissions.remove({permissions:['nativeMessaging']}).catch(() => {});""")
 
 
 def payload(target):
@@ -110,9 +182,13 @@ def payload(target):
         "bridge.js": insert(text("stores/start-bridge.js"), "// STORE_BRIDGE", text("stores/bridge.js")),
         "ATTRIBUTION.txt": text("docs/attribution.md"),
     }
+    if target == "chrome":
+        chrome_payload(generated, text)
     for name, source in generated.items():
-        if any(token in source for token in ("btn-app-export", "sendNativeMessage", "nativeMessaging",
-                                             "127.0.0.1", "rcf_allowed_items", "rcfSnapshotFilters")):
+        forbidden = ["btn-app-export", "127.0.0.1", "rcfSnapshotFilters"]
+        if target == "firefox":
+            forbidden.extend(("sendNativeMessage", "nativeMessaging", "rcf_allowed_items"))
+        if any(token in source for token in forbidden):
             raise ValueError(f"Companion integration remained in {name}")
         files[name] = source.encode("utf8")
     return files
@@ -136,7 +212,7 @@ def archive(files):
 def reviewer_sources():
     # No Git database, native host or dependency installation is needed to rebuild.
     names = (*SHARED, "manifest.json", "content.js", "popup.js", "popup.css", "popup.html",
-             *STORE_INPUTS, "tools/package_stores.py", "tools/release_files.py",
+             *STORE_INPUTS, *CHROME_INPUTS, "tools/package_stores.py", "tools/release_files.py",
              "docs/attribution.md", "stores/BUILD.md")
     # Match payload() when a Git checkout converts text to CRLF on Windows.
     return {name: (ROOT / name).read_bytes() if name.endswith(".png") else
@@ -154,7 +230,7 @@ def package(from_source=False):
         packages["source"] = reviewer_sources()
     for target, files in packages.items():
         data = archive(files)
-        version = json.loads(files["manifest.json"])["version"]
+        version = CHROME_VERSION if target == "source" else json.loads(files["manifest.json"])["version"]
         name = f"limdex-catalog-{target}-{version}.zip"
         digest = sha256(data).hexdigest()
         record = {**source, "sha256": digest, "files": {

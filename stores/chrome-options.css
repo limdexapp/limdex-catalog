@@ -1,0 +1,13 @@
+.integration label, .settings-footer, #drop-settings { display: flex; align-items: center; gap: 8px; }
+.integration label { cursor: pointer; min-height: 36px; margin-top: 6px; }
+.integration input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--action-primary); }
+.integration p, #send-result { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+.integration p:empty, #send-result:empty { display: none; }
+#drop-settings, .settings-footer { justify-content: space-between; }
+#drop-settings, #market-controls button { width: 100%; }
+#drop-settings span { font-size: 18px; line-height: 1; }
+#market-controls, .settings-footer { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 12px; }
+#market-send, #market-connect { color: var(--accent); }
+#market-send { flex: 1.5; }
+#market-status, #reuse-status { color: var(--text); }
+.settings-footer #turn-off { margin: 0; border-color: transparent; }

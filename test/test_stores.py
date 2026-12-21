@@ -13,11 +13,22 @@ from tools import package_stores as build
 
 
 class StorePackages(unittest.TestCase):
-    def test_only_catalog_scripts_and_storage(self):
+    def test_chrome_export_view_only_contains_export_actions(self):
+        html = build.payload("chrome")["popup.html"].decode()
+        main, rest = html.split('id="preferences"')
+        settings = rest.split('id="settings-view"')[0]
+        for field in ("reuse-matches", "market-connect", "market-disconnect", "turn-off", "drop-settings"):
+            self.assertNotIn('id="' + field + '"', main)
+            self.assertIn('id="' + field + '"', settings)
+        self.assertIn('id="market-send" hidden disabled', main)
+        self.assertNotIn('id="market-send"', settings)
+
+    def test_permissions_and_browser_specific_payloads(self):
         for target in build.TARGETS:
             with self.subTest(target=target):
                 files = build.payload(target)
-                self.assertEqual(set(files), {
+                extra = {"pages.js", "matches.js"} if target == "chrome" else set()
+                self.assertEqual(set(files), extra | {
                     "manifest.json", "bridge.js", "content.js", "popup.css", "popup.html",
                     "popup.js", "consent.js", "icon16.png", "icon32.png", "icon48.png", "icon128.png",
                     "palette.css", "scrollbars.css", "LICENSE", "ATTRIBUTION.txt",
@@ -26,22 +37,38 @@ class StorePackages(unittest.TestCase):
                 self.assertEqual(manifest["manifest_version"], 3)
                 self.assertEqual(manifest["permissions"], ["storage"])
                 self.assertEqual(manifest["incognito"], "not_allowed")
-                for key in ("background", "host_permissions", "optional_permissions",
+                for key in ("background", "host_permissions",
                             "optional_host_permissions", "externally_connectable", "update_url"):
                     self.assertNotIn(key, manifest)
                 self.assertLessEqual(len(manifest["description"]), 132)
-                self.assertEqual([(s["world"], s["js"]) for s in manifest["content_scripts"]],
+                self.assertEqual([(s["world"], s["js"]) for s in manifest["content_scripts"][:2]],
                                  [("MAIN", ["content.js"]), ("ISOLATED", ["bridge.js"])])
-                for script in manifest["content_scripts"]:
+                for script in manifest["content_scripts"][:2]:
                     self.assertEqual(script["matches"], ["https://www.rolimons.com/catalog*"])
                     self.assertIn(b"location.pathname !== '/catalog'", files[script["js"][0]])
                 self.assertNotIn(b"onclick=", files["content.js"])
                 self.assertIn(b'id="btn-copy"', files["popup.html"])
                 self.assertIn(b'id="btn-download"', files["popup.html"])
                 body = b"\n".join(files[n] for n in files if n.endswith((".html", ".js", ".json")))
-                for token in [b"Stage in", b"sendNativeMessage", b"rcf_allowed_items", b"localhost",
-                              b"127.0.0.1", b"activeTab", b"chrome.alarms", b"rcfSnapshotFilters",
-                              b"document.cookie", b"nativeMessaging", b"eval(", b"new Function("]:
+                forbidden = [b"localhost", b"127.0.0.1", b"activeTab", b"chrome.alarms", b"rcfSnapshotFilters",
+                             b"document.cookie", b"eval(", b"new Function("]
+                if target == "firefox":
+                    self.assertNotIn("optional_permissions", manifest)
+                    self.assertEqual(len(manifest["content_scripts"]), 2)
+                    forbidden.extend([b"sendNativeMessage", b"rcf_allowed_items", b"nativeMessaging"])
+                else:
+                    self.assertEqual(manifest["version"], "1.4.0")
+                    self.assertEqual(manifest["optional_permissions"], ["nativeMessaging"])
+                    self.assertEqual(len(manifest["content_scripts"]), 4)
+                    for script in manifest["content_scripts"][2:]:
+                        self.assertEqual(script["matches"], ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"])
+                    self.assertIn(b"chrome.permissions.request", files["popup.js"])
+                    self.assertIn(b"sendNativeMessage", files["popup.js"])
+                    for name in ("bridge.js", "content.js", "pages.js", "matches.js"):
+                        self.assertNotIn(b"sendNativeMessage", files[name])
+                    self.assertIn(b"if (reuseMatches)", files["content.js"])
+                    self.assertIn(b"current.reuseMatches === true", files["pages.js"])
+                for token in forbidden:
                     self.assertNotIn(token, body)
 
     def test_privacy_boundary_for_both_store_packages(self):
