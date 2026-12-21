@@ -8,10 +8,14 @@ python tools/package_stores.py --from-source
 
 No network connection, Git repository, Node.js or third-party packages are required. Compare the SHA-256 of each ZIP in `build/stores` with the file submitted for the corresponding store. The build runs on Windows, macOS and Linux. For an exact reproduction, use the original extracted files with their original line endings.
 
-Chrome 1.4.0 uses the existing listing. Firefox 1.3.1 remains unchanged. This source bundle is for Chrome review only. Do not replace the pending Firefox package.
+The Firefox 1.4.0 submission uses the existing ID catalog@limdex.app. Compare build/stores/limdex-catalog-firefox-1.4.0.zip with the uploaded package. The builder also reproduces the Chrome 1.4.0 package. Files named chrome-* under stores are shared templates. The Firefox build uses the browser promise APIs and adds Firefox-specific optional data consent. The root manifest is an input for the legacy manual build.
 
-The store builder produces a Chrome manifest with storage and optional native messaging. Catalog filtering keeps its existing opt-in. Deals and player pages use a second, initially disabled preference. The shared page code receives no desktop permission. Only the popup can request a native connection. Connect sends a version probe. Send validates the current catalog matches against the preview, then stages IDs and filter settings in Market. A separate Windows app is needed only for this optional action.
+## Check the browser features
 
-To test the browser features, load the extracted Chrome build in a clean Chrome profile. Choose **Allow filtering**, reload the catalog, set a minimum seller count and try Copy. In Settings, enable **Use matches on Deals and profiles**, reload the catalog, then reload a Deals page or a player profile. Turn it off and reload these tabs to restore ordinary browsing. To test the optional Windows path use the signed listing identity. The connector rejects other extension IDs.
+Load the generated Firefox ZIP as a temporary add-on in a clean desktop Firefox profile. Open https://www.rolimons.com/catalog and choose **Allow filtering** in Catalog. Reload the page, apply a seller count filter and reopen the popup. Compare the visible IDs with Copy and Download. In Settings, enable **Use matches on Deals and profiles**, reload the catalog, then open Deals or a player profile. Turn off the preference and reload to stop reusing the matches.
 
-When building from the full repository use `python tools/package_stores.py` on a clean commit. It produces deterministic store ZIPs and a reviewer source ZIP. The Firefox artifact is generated for reproducibility only. Chrome 1.4 is the only update in this release.
+## Optional Windows transfer
+
+Firefox requires Limdex Market 0.2.5 or later. Enable its Firefox connector during Windows setup or under **Settings → Extensions → Catalog** in Market. In Catalog settings choose **Connect to Market**. Firefox asks for native messaging and optional website content and activity consent. Denial leaves filtering and export available. Connecting probes only the local connector. Return to the preview and choose **Send to Market** to stage matching IDs and filter settings for manual review under **Adurite Deals → Catalog**. No monitoring or order starts. **Disconnect Market** revokes the permissions.
+
+For a full repository build run the same command without --from-source on a clean commit. That also creates a deterministic reviewer source ZIP. No Market installation is needed to build or use the browser features.

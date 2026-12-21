@@ -4,13 +4,13 @@ Filter the Rolimon’s catalog, save setups and export matching item IDs. No des
 
 [Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Guide](https://limdex.app/docs-catalog) · [Discord support](https://discord.gg/fBh9XFJJyP)
 
-## Catalog 1.4 for Chrome
+## Catalog 1.4 for Chrome and Firefox
 
-Use the existing Chrome Web Store listing. Allow filtering and reload the catalog. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
+Allow filtering and reload the catalog. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
 
-To stage selections on Windows, use Market 0.2.4 or later. Enable its optional connector during setup or in **Settings → Extensions → Catalog**. Choose **Connect to Market** in Catalog settings in Chrome and approve the permission. **Send to Market** stages the displayed IDs and filter settings. Review the list before loading it. **Disconnect Market** revokes the browser permission. You can also remove the connector in Market settings.
+To stage selections on Windows, use Market 0.2.5 or later for Firefox or 0.2.4 or later for Chrome. Enable the connector for your browser during setup or in **Settings → Extensions → Catalog**. Choose **Connect to Market** in Catalog settings and approve the optional permissions. **Send to Market** stages the displayed IDs and filter settings. Review the list before loading it. **Disconnect Market** revokes the browser permission. You can also remove the connector in Market settings.
 
-Existing store users keep their listing and saved preferences. If you used the manual edition, back up your filters and disable that copy before switching. Chrome keeps extension preferences separate by extension ID. Firefox 1.3.1 continues to use the catalog only.
+Existing store users keep their listing and saved preferences. If you used the manual edition, back up your filters and disable that copy before switching. Chrome keeps extension preferences separate by extension ID. Version 1.3.1 supports the catalog only.
 
 [Store builds](stores/BUILD.md) · [Data and permissions](docs/store-privacy.md) · [Limdex projects](https://github.com/limdexapp/limdex)
 

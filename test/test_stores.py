@@ -27,7 +27,7 @@ class StorePackages(unittest.TestCase):
         for target in build.TARGETS:
             with self.subTest(target=target):
                 files = build.payload(target)
-                extra = {"pages.js", "matches.js"} if target == "chrome" else set()
+                extra = {"pages.js", "matches.js"}
                 self.assertEqual(set(files), extra | {
                     "manifest.json", "bridge.js", "content.js", "popup.css", "popup.html",
                     "popup.js", "consent.js", "icon16.png", "icon32.png", "icon48.png", "icon128.png",
@@ -52,22 +52,27 @@ class StorePackages(unittest.TestCase):
                 body = b"\n".join(files[n] for n in files if n.endswith((".html", ".js", ".json")))
                 forbidden = [b"localhost", b"127.0.0.1", b"activeTab", b"chrome.alarms", b"rcfSnapshotFilters",
                              b"document.cookie", b"eval(", b"new Function("]
+                self.assertEqual(manifest["version"], "1.4.0")
+                self.assertEqual(manifest["optional_permissions"], ["nativeMessaging"])
+                self.assertEqual(len(manifest["content_scripts"]), 4)
+                for script in manifest["content_scripts"][2:]:
+                    self.assertEqual(script["matches"], ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"])
+                api = b"chrome" if target == "chrome" else b"browser"
+                self.assertIn(api + b".permissions.request", files["popup.js"])
                 if target == "firefox":
-                    self.assertNotIn("optional_permissions", manifest)
-                    self.assertEqual(len(manifest["content_scripts"]), 2)
-                    forbidden.extend([b"sendNativeMessage", b"rcf_allowed_items", b"nativeMessaging"])
+                    self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["popup.js"])
+                    self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["consent.js"])
+                    self.assertIn(b"permission.data_collection.every", files["popup.js"])
+                    self.assertIn(b"Market 0.2.5", files["popup.js"])
+                    self.assertNotIn(b"chrome.", files["pages.js"])
                 else:
-                    self.assertEqual(manifest["version"], "1.4.0")
-                    self.assertEqual(manifest["optional_permissions"], ["nativeMessaging"])
-                    self.assertEqual(len(manifest["content_scripts"]), 4)
-                    for script in manifest["content_scripts"][2:]:
-                        self.assertEqual(script["matches"], ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"])
-                    self.assertIn(b"chrome.permissions.request", files["popup.js"])
-                    self.assertIn(b"sendNativeMessage", files["popup.js"])
-                    for name in ("bridge.js", "content.js", "pages.js", "matches.js"):
-                        self.assertNotIn(b"sendNativeMessage", files[name])
-                    self.assertIn(b"if (reuseMatches)", files["content.js"])
-                    self.assertIn(b"current.reuseMatches === true", files["pages.js"])
+                    self.assertNotIn(b"data_collection", files["popup.js"])
+                    self.assertIn(b"Market 0.2.4", files["popup.js"])
+                self.assertIn(b"sendNativeMessage", files["popup.js"])
+                for name in ("bridge.js", "content.js", "pages.js", "matches.js"):
+                    self.assertNotIn(b"sendNativeMessage", files[name])
+                self.assertIn(b"if (reuseMatches)", files["content.js"])
+                self.assertIn(b"current.reuseMatches === true", files["pages.js"])
                 for token in forbidden:
                     self.assertNotIn(token, body)
 
@@ -94,8 +99,10 @@ class StorePackages(unittest.TestCase):
         self.assertNotIn("browser_specific_settings", chrome)
         self.assertNotIn("minimum_chrome_version", firefox)
         gecko = firefox["browser_specific_settings"]["gecko"]
+        self.assertEqual(gecko["strict_min_version"], "140.0")
+        self.assertEqual(firefox["browser_specific_settings"]["gecko_android"]["strict_min_version"], "142.0")
         self.assertEqual(gecko["id"], "catalog@limdex.app")
-        self.assertEqual(gecko["data_collection_permissions"], {"required": ["none"]})
+        self.assertEqual(gecko["data_collection_permissions"], {"required": ["none"], "optional": ["websiteContent", "websiteActivity"]})
         with self.assertRaises(ValueError):
             build.manifest("unknown")
 

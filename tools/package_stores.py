@@ -1,4 +1,4 @@
-"""Build readable, browser-only Catalog packages for the two desktop stores."""
+"""Build reproducible Catalog packages with optional Windows integration."""
 import argparse
 from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
@@ -12,8 +12,8 @@ else:
     from release_files import ROOT, check_path, revision
 
 TARGETS = ("chrome", "firefox")
-CHROME_VERSION = "1.4.0"
-CHROME_INPUTS = ("profile.js", "deals_uncap.js", "stores/chrome-pages.js", "stores/chrome-filters.js",
+STORE_VERSION = "1.4.0"
+INTEGRATION_INPUTS = ("profile.js", "deals_uncap.js", "stores/chrome-pages.js", "stores/chrome-filters.js",
                  "stores/chrome-options.html", "stores/chrome-options.css", "stores/chrome-options.js")
 SHARED = ("icon16.png", "icon32.png", "icon48.png", "icon128.png", "palette.css",
           "scrollbars.css", "LICENSE")
@@ -29,7 +29,8 @@ def manifest(target):
     base = json.loads((ROOT / "manifest.json").read_bytes())
     value = {key: base[key] for key in ("manifest_version", "name", "version", "icons", "action")}
     value.update(
-        description="Filter the Rolimon’s catalog by price, copies, owners and sellers. Save filters and export matching item IDs.",
+        version=STORE_VERSION,
+        description="Filter Rolimon’s limiteds, reuse matches on Deals and profiles, export item IDs and optionally send them to Limdex Market.",
         permissions=["storage"],
         incognito="not_allowed",
         content_scripts=[
@@ -37,20 +38,20 @@ def manifest(target):
             for name, world in (("content.js", "MAIN"), ("bridge.js", "ISOLATED"))
         ],
     )
+    if target == "chrome":
+        value["minimum_chrome_version"] = "111"
+    value["optional_permissions"] = ["nativeMessaging"]
     if target == "firefox":
         value["browser_specific_settings"] = {"gecko": {
             "id": "catalog@limdex.app", "strict_min_version": "140.0",
-            "data_collection_permissions": {"required": ["none"]},
-        }}
-    else:
-        value.update(version=CHROME_VERSION, minimum_chrome_version="111",
-                     optional_permissions=["nativeMessaging"],
-                     description="Filter Rolimon’s limiteds, reuse matches on Deals and profiles, export item IDs and optionally send them to Limdex Market.")
-        pages = ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"]
-        value["content_scripts"].extend([
-            dict(matches=pages, js=["matches.js"], world="MAIN", run_at="document_idle"),
-            dict(matches=pages, js=["pages.js"], world="ISOLATED", run_at="document_idle"),
-        ])
+            "data_collection_permissions": {"required": ["none"],
+                                            "optional": ["websiteContent", "websiteActivity"]},
+        }, "gecko_android": {"strict_min_version": "142.0"}}
+    pages = ["https://www.rolimons.com/deals*", "https://www.rolimons.com/player/*"]
+    value["content_scripts"].extend([
+        dict(matches=pages, js=["matches.js"], world="MAIN", run_at="document_idle"),
+        dict(matches=pages, js=["pages.js"], world="ISOLATED", run_at="document_idle"),
+    ])
     return value
 
 
@@ -87,8 +88,8 @@ def transform(content):
     return module.transform(content)
 
 
-def chrome_payload(generated, text):
-    """Add opt-in Chrome features without changing the submitted Firefox payload."""
+def integration_payload(generated, text):
+    """Add opt-in match reuse and local staging to both store builds."""
     # Keep the two match-list writers, never the legacy page-controlled snapshot.
     main = transform(standalone(text("content.js"), 4, keep=(2, 3)))
     writer = "localStorage.setItem('rcf_allowed_items', JSON.stringify(getExportIds()));"
@@ -149,6 +150,32 @@ def chrome_payload(generated, text):
       if (!enabled) await chrome.permissions.remove({permissions:['nativeMessaging']}).catch(() => {});""")
 
 
+def firefox_apis(generated):
+    """Firefox uses promise APIs and explicit optional data consent for native messaging."""
+    permission = "{permissions:['nativeMessaging'], data_collection:['websiteContent','websiteActivity']}"
+    for name in ("consent.js", "popup.js", "pages.js", "bridge.js"):
+        generated[name] = generated[name].replace("chrome.", "browser.")
+    generated["consent.js"] = insert(generated["consent.js"], "{permissions:['nativeMessaging']}", permission)
+    popup = insert(generated["popup.js"], "{permissions: ['nativeMessaging']}", permission)
+    # Fail closed when Firefox's built-in data consent is unavailable or partially revoked.
+    popup = insert(popup, "await browser.permissions.contains(permission);",
+                   """await browser.permissions.contains(permission) &&
+      await browser.permissions.getAll().then(all =>
+        permission.data_collection.every(key => all.data_collection?.includes(key)));""")
+    popup = insert(popup, "if (!await allowed()) return;",
+                   "if (!await allowed()) throw new Error('Missing Firefox data consent');")
+    popup = insert(popup, "if (change.permissions?.includes('nativeMessaging'))",
+                   """if (change.permissions?.includes('nativeMessaging') ||
+        change.data_collection?.some(key => permission.data_collection.includes(key)))""")
+    popup = insert(popup, "connect.onclick = async () => {\n    busy = true;",
+                   "connect.onclick = async () => {\n    message.textContent = '';\n    busy = true;")
+    popup = insert(popup, "In Market 0.2.4 or later, open Settings → Extensions → Catalog and enable the connector.",
+                   "In Market 0.2.5 or later, enable Firefox in Settings → Extensions → Catalog.")
+    generated["popup.js"] = popup.replace("Chrome permissions", "Firefox permissions").replace(
+        "Send shares IDs and filters with Market on this PC.",
+        "Send shares matching IDs and filters only with Market on this PC. No data goes to the developer.")
+
+
 def payload(target):
     def text(name):
         return (ROOT / name).read_text(encoding="utf8")
@@ -182,12 +209,12 @@ def payload(target):
         "bridge.js": insert(text("stores/start-bridge.js"), "// STORE_BRIDGE", text("stores/bridge.js")),
         "ATTRIBUTION.txt": text("docs/attribution.md"),
     }
-    if target == "chrome":
-        chrome_payload(generated, text)
+    integration_payload(generated, text)
+    if target == "firefox":
+        firefox_apis(generated)
     for name, source in generated.items():
         forbidden = ["btn-app-export", "127.0.0.1", "rcfSnapshotFilters"]
-        if target == "firefox":
-            forbidden.extend(("sendNativeMessage", "nativeMessaging", "rcf_allowed_items"))
+
         if any(token in source for token in forbidden):
             raise ValueError(f"Companion integration remained in {name}")
         files[name] = source.encode("utf8")
@@ -212,7 +239,7 @@ def archive(files):
 def reviewer_sources():
     # No Git database, native host or dependency installation is needed to rebuild.
     names = (*SHARED, "manifest.json", "content.js", "popup.js", "popup.css", "popup.html",
-             *STORE_INPUTS, *CHROME_INPUTS, "tools/package_stores.py", "tools/release_files.py",
+             *STORE_INPUTS, *INTEGRATION_INPUTS, "tools/package_stores.py", "tools/release_files.py",
              "docs/attribution.md", "stores/BUILD.md")
     # Match payload() when a Git checkout converts text to CRLF on Windows.
     return {name: (ROOT / name).read_bytes() if name.endswith(".png") else
@@ -230,7 +257,7 @@ def package(from_source=False):
         packages["source"] = reviewer_sources()
     for target, files in packages.items():
         data = archive(files)
-        version = CHROME_VERSION if target == "source" else json.loads(files["manifest.json"])["version"]
+        version = STORE_VERSION if target == "source" else json.loads(files["manifest.json"])["version"]
         name = f"limdex-catalog-{target}-{version}.zip"
         digest = sha256(data).hexdigest()
         record = {**source, "sha256": digest, "files": {
