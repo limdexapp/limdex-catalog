@@ -2,7 +2,7 @@
 
 Effective December 21, 2026
 
-This notice covers Limdex Catalog 1.4.0 for Chrome and 1.3.1 for Chrome and Firefox. The Limdex maintainer in North Carolina, USA, provides it free for people aged 13 and older.
+This notice covers Limdex Catalog 1.4.0 and 1.3.1 for Chrome and Firefox. The Limdex maintainer in North Carolina, USA, provides it free for people aged 13 and older.
 
 ## What the extension reads
 
@@ -10,7 +10,7 @@ Filtering is off by default. Open Limdex Catalog and choose `Allow filtering` to
 
 After you allow filtering, reload any open catalog tabs. The extension reads item IDs, statistics and filter settings on Rolimon’s catalog to show matches and hide excluded items. The popup uses the active tab’s numeric ID to request matching IDs for export. When you open Drop Detection settings, it also requests item IDs, names and acronyms from that tab for local search. Only the IDs you select are saved as Drop Detection exclusions.
 
-In Chrome 1.4, you can also enable `Use matches on Deals and profiles` in Settings. This saves matching IDs in Rolimon’s site storage and compares them with listings and inventory shown on those pages. Reload the catalog and affected tabs after changing this option.
+In Catalog 1.4, you can also enable `Use matches on Deals and profiles` in Settings. This saves matching IDs in Rolimon’s site storage and compares them with listings and inventory shown on those pages. Reload the catalog and affected tabs after changing this option.
 
 To stop, choose `Turn off filtering` in Settings (or `Turn off` in 1.3.1) and reload all open catalog tabs, Deals and player profiles. This leaves saved data in place.
 
@@ -22,7 +22,7 @@ The extension uses Rolimon’s site storage for the Drop Detection switch, other
 
 Copy writes the preview to your clipboard. Download saves it as a text file. These actions happen only when you choose them. Your operating system and other software may sync clipboard contents or files according to your settings.
 
-Chrome 1.4 on Windows offers an optional connection to Limdex Market. Choosing `Connect to Market` requests the `nativeMessaging` permission so Chrome can start a local connector and check its version. This check sends no item IDs or filters. Filtering, Copy and Download work without the connection.
+Catalog 1.4 on Windows offers an optional local connection to Limdex Market. Firefox needs Market 0.2.5 or later. Chrome needs Market 0.2.4 or later. Choosing `Connect to Market` requests the `nativeMessaging` permission so your browser can start a local connector and check its version. This check sends no item IDs or filters. Firefox also requests optional consent for website content and website activity. These categories cover the IDs and filters you choose to send to the local app. Filtering, Copy and Download work without the connection.
 
 Only `Send to Market` shares matching item IDs and filter settings with Market on this computer. These can include numeric limits, filter switches, hidden IDs and enabled Drop Detection rules and exclusions. Review them in Market before loading. Sending does not start monitoring or place orders. Version 1.3.1 has no desktop connection or filtering on Deals and profiles.
 
@@ -30,7 +30,7 @@ Only `Send to Market` shares matching item IDs and filter settings with Market o
 
 The store editions send no catalog data to the maintainer or analytics services. They do not read your login cookies, require a Limdex account, sell data or use advertising trackers. Rolimon’s handles your visits and the requests its website makes under its [own policies](https://www.rolimons.com/termsandprivacy).
 
-In the Catalog popup, open Settings and choose `Disconnect Market` to revoke the browser permission. Remove the connector in Market under `Settings` → `Extensions` → `Catalog`. Previously sent data stays in Market until replaced or deleted. Remove Market’s saved data separately if needed.
+In the Catalog popup, open Settings and choose `Disconnect Market` to revoke the browser permissions, including optional data consent on Firefox. Remove the connector for your browser in Market under `Settings` → `Extensions` → `Catalog`. Previously sent data stays in Market until replaced or deleted. Remove Market’s saved data separately if needed.
 
 Delete individual setups in `Configs`. Uninstall the extension to remove its local settings. Prerelease builds may have left copies of thresholds and exception lists in Rolimon’s site storage.
 
