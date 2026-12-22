@@ -21,10 +21,10 @@ async function popup({approve=true, missing=false, win=true, changed=false}={}) 
     chrome:{storage:{local:{get:async () => ({rcfConsentV1:true})}}, permissions,
       tabs:{query:async () => [{id:4}],sendMessage:async () => ({ids:changed?[1]:[15,30],filters:{}})},
       runtime:{sendNativeMessage:async (name, msg) => {
-        assert.equal(name,'app.limdex.catalog');
+        assert.equal(name,'app.limdex.catalog.export');
         messages.push(JSON.parse(JSON.stringify(msg)));
         if (missing) throw new Error();
-        return msg.action==='ping'?{ok:true,protocol:1}:{ok:true,count:2};
+        return msg.action==='ping'?{ok:true,protocol:1}:{ok:true,count:2,saved_at:1};
       }}}
   };
   vm.runInNewContext(source,context);
@@ -45,7 +45,7 @@ test('connect sends no IDs and send stages only after confirmation',async()=>{
   assert.deepEqual(messages,[{action:'ping'}]);
   assert.ok(!ui['market-send'].hidden);
   await ui['market-send'].onclick();
-  assert.deepEqual(messages[1],{action:'stage',ids:[15,30],filters:{}});
+  assert.deepEqual(messages[2],{action:'stage',ids:[15,30],filters:{}});
   await ui['market-disconnect'].onclick();
   assert.equal(await permissions.contains(),false);
   assert.equal(ui['market-send'].hidden,true);
@@ -57,6 +57,6 @@ test('missing host rolls back permission, changed previews never send',async()=>
   const {ui,messages}=await popup({changed:true});
   await ui['market-connect'].onclick();
   await ui['market-send'].onclick();
-  assert.equal(messages.length,1);
+  assert.deepEqual(messages,[{action:'ping'},{action:'ping'}]);
   assert.match(ui['send-result'].textContent,/Matches changed/);
 });

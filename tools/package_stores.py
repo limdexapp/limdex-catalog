@@ -12,7 +12,7 @@ else:
     from release_files import ROOT, check_path, revision
 
 TARGETS = ("chrome", "firefox")
-STORE_VERSION = "1.4.0"
+STORE_VERSION = "1.4.1"
 INTEGRATION_INPUTS = ("profile.js", "deals_uncap.js", "stores/chrome-pages.js", "stores/chrome-filters.js",
                  "stores/chrome-options.html", "stores/chrome-options.css", "stores/chrome-options.js")
 SHARED = ("icon16.png", "icon32.png", "icon48.png", "icon128.png", "palette.css",
@@ -30,7 +30,7 @@ def manifest(target):
     value = {key: base[key] for key in ("manifest_version", "name", "version", "icons", "action")}
     value.update(
         version=STORE_VERSION,
-        description="Filter Rolimon’s limiteds, reuse matches on Deals and profiles, export item IDs and optionally send them to Limdex Market.",
+        description="Filter Rolimon’s limiteds, reuse matches on Deals and profiles, export item IDs and optionally export them to Limdex on Windows.",
         permissions=["storage"],
         incognito="not_allowed",
         content_scripts=[
@@ -130,7 +130,7 @@ def integration_payload(generated, text):
     end = html.index('  </div>', off)
     html = html[:off] + '    <p role="status" id="send-result"></p>\n' + html[end:]
     download = '<button id="btn-download" disabled>Download</button>'
-    html = insert(html, download, download + '\n      <button id="market-send" hidden disabled>Send to Market</button>')
+    html = insert(html, download, download + '\n      <button id="market-send" hidden disabled>Export to Limdex</button>')
     html = html.replace("Drop Detection settings", "Settings").replace('aria-controls="settings-view"', 'aria-controls="preferences"')
     marker = '<div class="body" id="settings-view"'
     html = insert(html, marker, text("stores/chrome-options.html") + marker)
@@ -142,7 +142,7 @@ def integration_payload(generated, text):
     end = popup.index("  if (refreshOnBack)", start)
     generated["popup.js"] = popup[:start] + "  showPreferences();\n" + popup[end:]
     generated["popup.html"] = insert(html, "Copy or download them only when you choose.",
-        "You can also reuse matches on Deals and profiles or send them to Market. Both options start off.")
+        "You can also reuse matches on Deals and profiles. Catalog Setup adds optional export to Limdex on Windows.")
     generated["popup.css"] += "\n" + text("stores/chrome-options.css")
     generated["popup.js"] += "\n" + text("stores/chrome-options.js")
     generated["consent.js"] = insert(generated["consent.js"], "await api.storage.local.set({ [key]: enabled });",
@@ -169,11 +169,7 @@ def firefox_apis(generated):
         change.data_collection?.some(key => permission.data_collection.includes(key)))""")
     popup = insert(popup, "connect.onclick = async () => {\n    busy = true;",
                    "connect.onclick = async () => {\n    message.textContent = '';\n    busy = true;")
-    popup = insert(popup, "In Market 0.2.4 or later, open Settings → Extensions → Catalog and enable the connector.",
-                   "In Market 0.2.5 or later, enable Firefox in Settings → Extensions → Catalog.")
-    generated["popup.js"] = popup.replace("Chrome permissions", "Firefox permissions").replace(
-        "Send shares IDs and filters with Market on this PC.",
-        "Send shares matching IDs and filters only with Market on this PC. No data goes to the developer.")
+    generated["popup.js"] = popup.replace("Chrome permissions", "Firefox permissions")
 
 
 def payload(target):

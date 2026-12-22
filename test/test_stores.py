@@ -52,7 +52,7 @@ class StorePackages(unittest.TestCase):
                 body = b"\n".join(files[n] for n in files if n.endswith((".html", ".js", ".json")))
                 forbidden = [b"localhost", b"127.0.0.1", b"activeTab", b"chrome.alarms", b"rcfSnapshotFilters",
                              b"document.cookie", b"eval(", b"new Function("]
-                self.assertEqual(manifest["version"], "1.4.0")
+                self.assertEqual(manifest["version"], "1.4.1")
                 self.assertEqual(manifest["optional_permissions"], ["nativeMessaging"])
                 self.assertEqual(len(manifest["content_scripts"]), 4)
                 for script in manifest["content_scripts"][2:]:
@@ -63,11 +63,11 @@ class StorePackages(unittest.TestCase):
                     self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["popup.js"])
                     self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["consent.js"])
                     self.assertIn(b"permission.data_collection.every", files["popup.js"])
-                    self.assertIn(b"Market 0.2.5", files["popup.js"])
                     self.assertNotIn(b"chrome.", files["pages.js"])
                 else:
                     self.assertNotIn(b"data_collection", files["popup.js"])
-                    self.assertIn(b"Market 0.2.4", files["popup.js"])
+                self.assertIn(b"app.limdex.catalog.export", files["popup.js"])
+                self.assertIn(b"Export to Limdex", files["popup.html"])
                 self.assertIn(b"sendNativeMessage", files["popup.js"])
                 for name in ("bridge.js", "content.js", "pages.js", "matches.js"):
                     self.assertNotIn(b"sendNativeMessage", files[name])
