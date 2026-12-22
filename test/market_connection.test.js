@@ -6,9 +6,9 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'stores/chrome-options.js'), 'utf8');
 const settle = () => new Promise(r => setImmediate(r));
 
-async function popup({approve=true, missing=false, win=true, changed=false}={}) {
+async function popup({approve=true, missing=false, win=true, changed=false, alreadyGranted=false, consent=true}={}) {
   const ui = {}, messages = [];
-  let granted = false;
+  let granted = alreadyGranted;
   const permissions = {
     request:async () => (granted = approve), contains:async () => granted,
     remove:async () => { granted = false; }, onRemoved:{addListener(){}}
@@ -18,7 +18,7 @@ async function popup({approve=true, missing=false, win=true, changed=false}={}) 
     navigator:{platform:win ? 'Win32' : 'Linux'},
     document:{getElementById:key => (ui[key] ||= {hidden:true})},
     rawIds:['15','30'], exportRequest:1, exportActions:{}, MutationObserver:class {observe(){}},
-    chrome:{storage:{local:{get:async () => ({rcfConsentV1:true})}}, permissions,
+    chrome:{storage:{local:{get:async () => ({rcfConsentV1:consent})}}, permissions,
       tabs:{query:async () => [{id:4}],sendMessage:async () => ({ids:changed?[1]:[15,30],filters:{}})},
       runtime:{sendNativeMessage:async (name, msg) => {
         assert.equal(name,'app.limdex.catalog.export');
@@ -62,4 +62,14 @@ test('missing host rolls back permission, changed previews never send',async()=>
   await ui['market-send'].onclick();
   assert.deepEqual(messages,[{action:'ping'},{action:'ping'}]);
   assert.match(ui['send-result'].textContent,/Matches changed/);
+});
+test('reopening after permission approval verifies the helper without exporting',async()=>{
+  const {ui,messages}=await popup({alreadyGranted:true});
+  assert.deepEqual(messages,[{action:'ping'}]);
+  assert.match(ui['market-status'].textContent,/^Ready\./);
+  const withoutConsent=await popup({alreadyGranted:true,consent:false});
+  assert.deepEqual(withoutConsent.messages,[]);
+  const missing=await popup({alreadyGranted:true,missing:true});
+  assert.deepEqual(missing.messages,[{action:'ping'}]);
+  assert.match(missing.ui['market-status'].textContent,/Run Catalog Setup/);
 });

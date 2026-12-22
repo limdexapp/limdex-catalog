@@ -73,9 +73,14 @@ document.getElementById('preferences-back').onclick = () => {
     disconnect.disabled = connect.disabled = busy;
   }
   const setup = 'Run Catalog Setup, then open Settings and choose Connect to Limdex.';
+  const ready = 'Ready. Choose Export to Limdex from the preview.';
   async function allowed() {
     return (await local.get('rcfConsentV1')).rcfConsentV1 === true &&
       await chrome.permissions.contains(permission);
+  }
+  async function verifyHost() {
+    const response = await chrome.runtime.sendNativeMessage(host, {action:'ping'});
+    if (!response?.ok || response.protocol !== 1) throw new Error();
   }
   connect.onclick = async () => {
     busy = true;
@@ -86,10 +91,9 @@ document.getElementById('preferences-back').onclick = () => {
         return;
       }
       if (!await allowed()) return;
-      const response = await chrome.runtime.sendNativeMessage(host, {action:'ping'});
-      if (!response?.ok || response.protocol !== 1) throw new Error();
+      await verifyHost();
       state(true);
-      message.textContent = 'Ready. Choose Export to Limdex from the preview.';
+      message.textContent = ready;
     } catch {
       await chrome.permissions.remove(permission).catch(() => {});
       state(await allowed().catch(() => false));
@@ -142,5 +146,13 @@ document.getElementById('preferences-back').onclick = () => {
   chrome.permissions.onRemoved.addListener(change => {
     if (change.permissions?.includes('nativeMessaging')) state(false);
   });
-  allowed().then(state).catch(() => { state(false); message.textContent = 'Could not check Chrome permissions.'; });
+  allowed().then(async permitted => {
+    state(permitted);
+    // The browser may close the popup while asking for permission. Check the
+    // helper on reopening after an earlier opt-in, without sending any items.
+    if (!permitted) return;
+    let status = ready;
+    try { await verifyHost(); } catch { status = setup; }
+    if (await allowed()) message.textContent = status;
+  }).catch(() => { state(false); message.textContent = 'Could not check Chrome permissions.'; });
 })();
