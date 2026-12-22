@@ -36,6 +36,7 @@ test('ordinary use and denied permission never start the connector',async()=>{
   await ui['market-connect'].onclick();
   assert.deepEqual(messages,[]);
   assert.ok(ui['market-send'].hidden);
+  assert.ok(ui['market-watch'].hidden);
   assert.equal((await popup({win:false})).ui['market-connect'],undefined);
 });
 test('connect sends no IDs and send stages only after confirmation',async()=>{
@@ -44,11 +45,13 @@ test('connect sends no IDs and send stages only after confirmation',async()=>{
   await ui['market-connect'].onclick();
   assert.deepEqual(messages,[{action:'ping'}]);
   assert.ok(!ui['market-send'].hidden);
+  assert.ok(!ui['market-watch'].hidden);
   await ui['market-send'].onclick();
   assert.deepEqual(messages[2],{action:'stage',ids:[15,30],filters:{}});
   await ui['market-disconnect'].onclick();
   assert.equal(await permissions.contains(),false);
   assert.equal(ui['market-send'].hidden,true);
+  assert.equal(ui['market-watch'].hidden,true);
 });
 test('missing host rolls back permission, changed previews never send',async()=>{
   const broken=await popup({missing:true});

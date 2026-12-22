@@ -128,7 +128,9 @@ def integration_payload(generated, text):
     html = generated["popup.html"]
     off = html.index('    <button type="button" id="turn-off"')
     end = html.index('  </div>', off)
-    html = html[:off] + '    <p role="status" id="send-result"></p>\n' + html[end:]
+    html = (html[:off] + '    <p role="status" id="send-result"></p>\n'
+            '    <a class="catalog-guide" id="market-watch" hidden href="https://limdex.app/docs-catalog#catalog-import" '
+            'target="_blank" rel="noopener">Watch guide</a>\n' + html[end:])
     download = '<button id="btn-download" disabled>Download</button>'
     html = insert(html, download, download + '\n      <button id="market-send" hidden disabled>Export to Limdex</button>')
     html = html.replace("Drop Detection settings", "Settings").replace('aria-controls="settings-view"', 'aria-controls="preferences"')

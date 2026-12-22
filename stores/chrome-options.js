@@ -52,6 +52,7 @@ document.getElementById('preferences-back').onclick = () => {
   const permission = {permissions: ['nativeMessaging']};
   const connect = document.getElementById('market-connect');
   const send = document.getElementById('market-send');
+  const watch = document.getElementById('market-watch');
   const disconnect = document.getElementById('market-disconnect');
   const message = document.getElementById('market-status');
   const result = document.getElementById('send-result');
@@ -60,7 +61,7 @@ document.getElementById('preferences-back').onclick = () => {
   function state(allowed) {
     if (!allowed) result.textContent = '';
     connect.hidden = allowed;
-    send.hidden = disconnect.hidden = !allowed;
+    send.hidden = watch.hidden = disconnect.hidden = !allowed;
     notice.textContent = allowed
       ? 'Import your latest export from Market or Trades.'
       : 'Export saves item IDs and filters for Market and Trades on this PC.';

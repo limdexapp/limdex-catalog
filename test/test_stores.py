@@ -21,7 +21,9 @@ class StorePackages(unittest.TestCase):
             self.assertNotIn('id="' + field + '"', main)
             self.assertIn('id="' + field + '"', settings)
         self.assertIn('id="market-send" hidden disabled', main)
+        self.assertIn('id="market-watch" hidden href="https://limdex.app/docs-catalog#catalog-import"', main)
         self.assertNotIn('id="market-send"', settings)
+        self.assertNotIn('id="market-watch"', settings)
 
     def test_permissions_and_browser_specific_payloads(self):
         for target in build.TARGETS:
