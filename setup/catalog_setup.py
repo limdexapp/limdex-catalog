@@ -175,15 +175,15 @@ class Helper:
                     return "MANIFEST_CHANGED"
             except (OSError, ValueError, RecursionError):
                 return "MANIFEST_CHANGED"
-            if read_registry and self.registry.get(browser) != location:
-                return "REGISTRATION_CHANGED"
+            if read_registry:
+                registered = self.registry.get(browser)
+                if registered is None:
+                    return "REGISTRATION_MISSING"
+                if registered != location:
+                    return "REGISTRATION_CONFLICT"
         return "CONFIGURED"
 
     def install(self, browsers, chrome_id, repair=False):
-        if not browsers:
-            raise ValueError("Select Chrome or Firefox.")
-        if chrome_id and not re.fullmatch(r"[a-p]{32}", chrome_id):
-            raise ValueError("Enter the 32-letter Chrome extension ID shown in chrome://extensions.")
         with self.lock():
             state = self.state()
             if repair and state["current"]:
@@ -191,6 +191,10 @@ class Helper:
                 chrome_id = state["current"]["chrome_id"]
                 if self.doctor(state["current"]) == "CONFIGURED":
                     return "Installation checks passed."
+            if not browsers:
+                raise ValueError("Select Chrome or Firefox.")
+            if chrome_id and not re.fullmatch(r"[a-p]{32}", chrome_id):
+                raise ValueError("Enter the 32-letter Chrome extension ID shown in chrome://extensions.")
             self.snapshot_registry(state["current"], set(browsers) | self.locations(state["current"]).keys())
             content = self.payload.read_bytes()
             plan = {"version": VERSION, "folder": "connector-" + uuid4().hex,
@@ -261,7 +265,8 @@ def wizard(helper, applications, *, demo=False):
         "MISSING_HELPER": "Catalog helper files are missing. Choose Install Catalog helper or Repair installation.",
         "HELPER_CHANGED": "The helper file is missing or changed. Choose Repair installation.",
         "MANIFEST_CHANGED": "A browser connector file is missing or outdated. Choose Repair installation.",
-        "REGISTRATION_CHANGED": "A browser entry is missing or changed. Choose Repair installation.",
+        "REGISTRATION_MISSING": "A browser entry is missing. Choose Repair installation.",
+        "REGISTRATION_CONFLICT": "A browser entry points to a different Catalog installation. Use Remove helper in that installation, then return here and check again.",
     }
 
     def app_check():

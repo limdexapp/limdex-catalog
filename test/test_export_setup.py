@@ -57,9 +57,9 @@ class SetupTests(unittest.TestCase):
             handle({"action":"stage", "ids":[551], "filters":{}}, folder)
             export = (folder / "export.json").read_bytes()
             registry.set("Chrome", None)
-            self.assertEqual(helper.doctor(), "REGISTRATION_CHANGED")
+            self.assertEqual(helper.doctor(), "REGISTRATION_MISSING")
             payload.write_bytes(b"fixture second build")
-            helper.install(["Chrome"], "", repair=True)
+            helper.install([], "unrelated input", repair=True)
             self.assertEqual(helper.state()["previous"], first)
             self.assertEqual(helper.doctor(), "CONFIGURED")
             helper.rollback()
@@ -67,6 +67,20 @@ class SetupTests(unittest.TestCase):
             helper.remove()
             self.assertFalse(registry.entries)
             self.assertEqual((folder / "export.json").read_bytes(), export)
+
+    def test_conflicting_installation_is_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            payload = root / "fixture-host.exe"
+            payload.write_bytes(b"fixture")
+            registry = DemoRegistry()
+            helper = Helper(root / "Catalog", registry, payload)
+            helper.install(["Chrome"], "")
+            registry.set("Chrome", "another fixture installation")
+            self.assertEqual(helper.doctor(), "REGISTRATION_CONFLICT")
+            with self.assertRaises(ValueError):
+                helper.install([], "", repair=True)
+            self.assertEqual(registry.get("Chrome"), "another fixture installation")
 
     def test_partial_registration_restores_original_state(self):
         class BrokenRegistry(DemoRegistry):
