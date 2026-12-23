@@ -9,11 +9,13 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
+import webbrowser
 
 from catalog_host import NAME, catalog_dir, read_json, write_json
 
 
 VERSION = "1.0.0"
+GUIDE_URL = "https://limdex.app/docs-catalog#catalog-import"
 CHROME_ID = "bhdhbhoeibkjhcajcpanjknkigcnkhmd"
 FIREFOX_ID = "catalog@limdex.app"
 HOST = "CatalogHost.exe"
@@ -247,12 +249,6 @@ def wizard(helper, applications, *, demo=False):
     window.title("Catalog Setup" + (" (demo)" if demo else ""))
     window.geometry("660x560")
     window.minsize(600, 520)
-    font = ("Segoe UI", 10)
-    style = ttk.Style(window)
-    style.theme_use("clam")
-    style.configure(".", font=font)
-    style.configure("Primary.TButton", background="#184ecc", foreground="white")
-    window.option_add("*Font", font)
 
     result = tk.StringVar(value="Select your browser, then check or install the helper.")
     app_status = tk.StringVar()
@@ -296,6 +292,14 @@ def wizard(helper, applications, *, demo=False):
         except (OSError, ValueError):
             result.set("Could not check the connector. Close this wizard and try again.")
 
+    def watch_guide():
+        try:
+            if webbrowser.open(GUIDE_URL, new=2):
+                return
+        except (OSError, webbrowser.Error):
+            pass
+        messagebox.showerror("Catalog guide", "The guide could not open in your browser.", parent=window)
+
     def run(action, detail, work):
         if not messagebox.askokcancel(action, detail, parent=window):
             return
@@ -328,23 +332,24 @@ def wizard(helper, applications, *, demo=False):
         dialog.bind("<Escape>", lambda _event: dialog.destroy())
         dialog.focus_set()
 
-    heading = tk.Frame(window, background="#133688", padx=23, pady=18)
-    heading.pack(fill="x")
-    tk.Label(heading, text="Catalog Setup", font=("Segoe UI Semibold", 20),
-             background="#133688", foreground="white").pack(anchor="w")
-    tk.Label(heading, text="Export Catalog results to Market and Trades", background="#133688",
-             foreground="#e2ecff").pack(anchor="w")
-    body = ttk.Frame(window, padding=(22,16))
+    body = ttk.Frame(window, padding=22)
     body.pack(fill="both", expand=True)
-    ttk.Label(body, textvariable=app_status, wraplength=570).pack(anchor="w")
+    ttk.Label(body, text="Set up Catalog", font=("Segoe UI", 18, "bold")).pack(anchor="w")
+    ttk.Label(body, text="Export Catalog results to Market and Trades.",
+              font=("Segoe UI", 10)).pack(anchor="w", pady=(3, 15))
+    step_font = ("Segoe UI", 11, "bold")
+    ttk.Label(body, text="1. Check for Limdex apps", font=step_font).pack(anchor="w")
+    ttk.Label(body, textvariable=app_status, wraplength=550).pack(anchor="w", pady=(5, 0))
     ttk.Button(body, text="Choose app folder", command=browse).pack(anchor="w", pady=(4,10))
+    ttk.Label(body, text="2. Choose your browser", font=step_font).pack(anchor="w", pady=(4, 5))
     choices = ttk.Frame(body)
     choices.pack(fill="x")
     for name, variable in browsers.items():
         ttk.Checkbutton(choices, text=name, variable=variable).pack(side="left", padx=(0,18))
     ttk.Label(body, text="Chrome unpacked extension ID (optional)").pack(anchor="w", pady=(10,2))
     ttk.Entry(body, textvariable=chrome_id, width=43).pack(anchor="w")
-    ttk.Label(body, text="For Load unpacked, copy the ID from chrome://extensions.", wraplength=570).pack(anchor="w", pady=(3,9))
+    ttk.Label(body, text="For Load unpacked, copy the ID from chrome://extensions.").pack(anchor="w", pady=(3,9))
+    ttk.Label(body, text="3. Finish setup", font=step_font).pack(anchor="w", pady=(4, 2))
     primary = ttk.Frame(body)
     primary.pack(fill="x", pady=(4,5))
 
@@ -364,12 +369,13 @@ def wizard(helper, applications, *, demo=False):
         return [name for name, variable in browsers.items() if variable.get()]
 
     ttk.Button(primary, text="Check installation", command=check).pack(side="left", padx=(0,8))
-    ttk.Button(primary, text="Install Catalog helper", style="Primary.TButton", command=lambda:
+    ttk.Button(primary, text="Install Catalog helper", command=lambda:
                run("Install Catalog helper", explain("Install Catalog helper"),
                    lambda: helper.install(selected(), chrome_id.get().strip()))).pack(side="left", padx=(0,8))
     ttk.Button(primary, text="Repair installation", command=lambda:
                run("Repair installation", explain("Repair installation"),
-                   lambda: helper.install(selected(), chrome_id.get().strip(), repair=True))).pack(side="left")
+                   lambda: helper.install(selected(), chrome_id.get().strip(), repair=True))).pack(side="left", padx=(0,8))
+    ttk.Button(primary, text="Watch guide", command=watch_guide).pack(side="left")
     secondary = ttk.Frame(body)
     secondary.pack(fill="x", pady=(0,12))
     ttk.Button(secondary, text="Roll back helper", command=lambda:
@@ -379,7 +385,8 @@ def wizard(helper, applications, *, demo=False):
                run("Remove helper", "Remove this Catalog connector and its two browser entries. Keep local exports.",
                    helper.remove)).pack(side="left", padx=(0,8))
     ttk.Button(secondary, text="Copy diagnostics", command=diagnostics).pack(side="left")
-    ttk.Label(body, textvariable=result, wraplength=575, justify="left").pack(fill="x", anchor="w")
+    ttk.Label(body, textvariable=result, wraplength=550, foreground="#285d85",
+              justify="left").pack(fill="x", anchor="w")
     app_check()
     window.mainloop()
 
