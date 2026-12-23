@@ -4,7 +4,6 @@ from contextlib import contextmanager
 from hashlib import sha256
 import os
 from pathlib import Path
-import platform
 import re
 import sys
 from tempfile import TemporaryDirectory
@@ -310,28 +309,6 @@ def wizard(helper, applications, *, demo=False):
         except OSError:
             result.set("Catalog Setup could not finish the file or browser update. Close other setup windows, then check the installation.")
 
-    def diagnostics():
-        try:
-            state = helper.doctor()
-        except (OSError, ValueError):
-            state = "CHECK_FAILED"
-        machine = {"amd64":"x64", "x86_64":"x64", "arm64":"arm64", "x86":"x86"}.get(platform.machine().lower(), "unknown")
-        text = "Catalog Setup " + VERSION + "\nOS architecture: " + machine + "\nCheck: " + state
-        dialog = tk.Toplevel(window)
-        dialog.title("Diagnostics preview")
-        dialog.transient(window)
-        dialog.grab_set()
-        ttk.Label(dialog, text=text, padding=16, justify="left").pack(fill="x")
-        def copy():
-            window.clipboard_clear()
-            window.clipboard_append(text)
-            result.set("Diagnostics copied.")
-            dialog.destroy()
-        ttk.Button(dialog, text="Copy to clipboard", command=copy).pack(side="left", padx=16, pady=(0,16))
-        ttk.Button(dialog, text="Close", command=dialog.destroy).pack(side="right", padx=16, pady=(0,16))
-        dialog.bind("<Escape>", lambda _event: dialog.destroy())
-        dialog.focus_set()
-
     body = ttk.Frame(window, padding=22)
     body.pack(fill="both", expand=True)
     ttk.Label(body, text="Set up Catalog", font=("Segoe UI", 18, "bold")).pack(anchor="w")
@@ -384,7 +361,6 @@ def wizard(helper, applications, *, demo=False):
     ttk.Button(secondary, text="Remove helper", command=lambda:
                run("Remove helper", "Remove this Catalog connector and its two browser entries. Keep local exports.",
                    helper.remove)).pack(side="left", padx=(0,8))
-    ttk.Button(secondary, text="Copy diagnostics", command=diagnostics).pack(side="left")
     ttk.Label(body, textvariable=result, wraplength=550, foreground="#285d85",
               justify="left").pack(fill="x", anchor="w")
     app_check()
