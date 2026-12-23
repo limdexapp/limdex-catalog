@@ -192,7 +192,15 @@ test('disable computation until needed and reject invalid, excessive, cross-fram
   assert.deepEqual(b.posts, [ready, result([42])]);
 });
 
-test('no consent or denied reads fail closed; revocation cancels pending exports and cannot be reversed in this tab', async () => {
+test('a fresh profile has working filters without a popup visit', async () => {
+  const b = fixture({readStorage: () => ({})});
+  await settle();
+  assert.deepEqual(b.posts,[ready]);
+  assert.equal(b.request(),true);
+  assert.deepEqual(b.writes,[]);
+});
+
+test('legacy opt-outs and denied reads fail closed; revocation cancels pending exports', async () => {
   for (const consent of [false, 1, 'true', null]) {
     const b = fixture({ consent });
     await settle();

@@ -10,7 +10,6 @@
 #market-send, #market-connect { color: var(--accent); }
 #market-send { flex: 1.5; }
 #market-status, #reuse-status { color: var(--text); }
-.settings-footer #turn-off { margin:0; border-color:var(--border); background:var(--panel); color:var(--text); }
 #export-error:not([hidden]) { display:flex; align-items:center; gap:8px; width:fit-content; margin-top:10px; padding:4px 4px 4px 11px; border-radius:7px; background:#a32334; color:white; }
 #export-error button { flex:none; width:26px; min-height:26px; padding:0; font-size:18px; background:transparent; border:none; color:inherit }
 #export-error button:hover { background:#ffffff26 }

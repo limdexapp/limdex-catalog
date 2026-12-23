@@ -6,7 +6,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'stores/chrome-options.js'), 'utf8');
 const settle = () => new Promise(r => setImmediate(r));
 
-async function popup({approve=true, missing=false, win=true, changed=false, alreadyGranted=false, consent=true}={}) {
+async function popup({approve=true, missing=false, win=true, changed=false, alreadyGranted=false}={}) {
   const ui = {}, messages = [];
   let granted = alreadyGranted;
   const permissions = {
@@ -22,7 +22,7 @@ async function popup({approve=true, missing=false, win=true, changed=false, alre
       querySelector:() => (ui.dismiss ||= {})
     })},
     rawIds:['15','30'], exportRequest:1, exportActions:{}, MutationObserver:class {observe(){}},
-    chrome:{storage:{local:{get:async () => ({rcfConsentV1:consent})}}, permissions,
+    chrome:{storage:{local:{get:async () => ({})}}, permissions,
       tabs:{query:async () => [{id:4}],sendMessage:async () => ({ids:changed?[1]:[15,30],filters:{}})},
       runtime:{sendNativeMessage:async (name, msg) => {
         assert.equal(name,'app.limdex.catalog.export');
@@ -72,8 +72,6 @@ test('reopening after permission approval verifies the helper without exporting'
   const {ui,messages}=await popup({alreadyGranted:true});
   assert.deepEqual(messages,[{action:'ping'}]);
   assert.equal(ui['market-status'].textContent,'');
-  const withoutConsent=await popup({alreadyGranted:true,consent:false});
-  assert.deepEqual(withoutConsent.messages,[]);
   const missing=await popup({alreadyGranted:true,missing:true});
   assert.deepEqual(missing.messages,[{action:'ping'}]);
   assert.match(missing.ui['market-status'].textContent,/Run Catalog Setup/);

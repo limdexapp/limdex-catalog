@@ -17,7 +17,7 @@ class StorePackages(unittest.TestCase):
         html = build.payload("chrome")["popup.html"].decode()
         main, rest = html.split('id="preferences"')
         settings = rest.split('id="settings-view"')[0]
-        for field in ("reuse-matches", "market-connect", "market-disconnect", "turn-off", "drop-settings"):
+        for field in ("reuse-matches", "market-connect", "market-disconnect", "drop-settings"):
             self.assertNotIn('id="' + field + '"', main)
             self.assertIn('id="' + field + '"', settings)
         self.assertIn('id="market-send" hidden disabled', main)
@@ -33,7 +33,7 @@ class StorePackages(unittest.TestCase):
                 extra = {"pages.js", "matches.js"}
                 self.assertEqual(set(files), extra | {
                     "manifest.json", "bridge.js", "content.js", "popup.css", "popup.html",
-                    "popup.js", "consent.js", "icon16.png", "icon32.png", "icon48.png", "icon128.png",
+                    "popup.js", "icon16.png", "icon32.png", "icon48.png", "icon128.png",
                     "palette.css", "scrollbars.css", "LICENSE", "ATTRIBUTION.txt",
                 })
                 manifest = json.loads(files["manifest.json"])
@@ -64,7 +64,6 @@ class StorePackages(unittest.TestCase):
                 self.assertIn(api + b".permissions.request", files["popup.js"])
                 if target == "firefox":
                     self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["popup.js"])
-                    self.assertIn(b"data_collection:['websiteContent','websiteActivity']", files["consent.js"])
                     self.assertIn(b"permission.data_collection.every", files["popup.js"])
                     self.assertNotIn(b"chrome.", files["pages.js"])
                 else:
@@ -82,11 +81,10 @@ class StorePackages(unittest.TestCase):
     def test_privacy_boundary_for_both_store_packages(self):
         for target in build.TARGETS:
             files = build.payload(target)
-            self.assertIn(b'<script src="consent.js">', files["popup.html"])
-            self.assertNotIn(b'<script src="popup.js">', files["popup.html"])
-            self.assertIn(b'id="main-view" hidden', files["popup.html"])
-            for control in ("allow-filtering", "turn-off"):
-                self.assertIn(f'id="{control}"'.encode(), files["popup.html"])
+            self.assertIn(b'<script src="popup.js">', files["popup.html"])
+            for token in (b"consent.js", b'id="main-view" hidden', b'id="consent"', b'id="filtering"',
+                          b'How filtering uses data', b'Enable filtering', b'turn-off'):
+                self.assertNotIn(token, files["popup.html"])
             self.assertNotIn(b"rcf_drop_cfg", files["content.js"])
             self.assertNotIn(b"rcfDropCfg", files["content.js"])
             self.assertNotIn(b"localStorage.setItem", files["bridge.js"])

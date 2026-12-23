@@ -174,7 +174,7 @@
   }
 
   // Frozen history entries can miss storage events. Suspend before freezing and
-  // check consent again before reading preferences on Back or Forward.
+  // recheck legacy opt-outs on Back or Forward.
   function hide(event) {
     if (event.isTrusted && event.persisted) pause();
   }
@@ -192,11 +192,12 @@
       if (restoring) {
         const choice = await api.storage.local.get(['rcfConsentV1']);
         if (revoked || generation !== current) return;
-        if (choice.rcfConsentV1 !== true) return revoke();
+        if ('rcfConsentV1' in choice && choice.rcfConsentV1 !== true) return revoke();
       }
       const saved = await api.storage.local.get(['rcfConsentV1', 'rcfDropCfg']);
       if (revoked || generation !== current) return;
-      if (saved.rcfConsentV1 !== true) return revoke();
+      // Honor explicit opt-outs from older builds without requiring new installs to visit the popup.
+      if ('rcfConsentV1' in saved && saved.rcfConsentV1 !== true) return revoke();
       if (!settingsChanged) config = settings(saved.rcfDropCfg);
       ready = true;
       if (initialized) return showResults();

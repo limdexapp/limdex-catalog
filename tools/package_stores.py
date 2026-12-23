@@ -19,8 +19,7 @@ SHARED = ("icon16.png", "icon32.png", "icon48.png", "icon128.png", "palette.css"
           "scrollbars.css", "LICENSE")
 CATALOG = "https://www.rolimons.com/catalog*"
 STORE_INPUTS = ("stores/bridge.js", "stores/drop_build.py", "stores/drop_main.js",
-                "stores/start-main.js", "stores/start-bridge.js", "stores/consent.js",
-                "stores/consent.html", "stores/consent.css")
+                "stores/start-main.js", "stores/start-bridge.js")
 
 
 def manifest(target):
@@ -126,10 +125,10 @@ def integration_payload(generated, text):
 """
     generated["pages.js"] = text("stores/chrome-pages.js")
     html = generated["popup.html"]
-    off = html.index('    <button type="button" id="turn-off"')
-    end = html.index('  </div>', off)
-    html = (html[:off] + '    <div id="export-error" hidden><span id="send-result" role="alert"></span>'
-            '<button type="button" aria-label="Dismiss error">&times;</button></div>\n' + html[end:])
+    html = insert(html, '  </div>\n\n  <div class="body" id="settings-view"',
+                  '    <div id="export-error" hidden><span id="send-result" role="alert"></span>'
+                  '<button type="button" aria-label="Dismiss error">&times;</button></div>\n'
+                  '  </div>\n\n  <div class="body" id="settings-view"')
     download = '<button id="btn-download" disabled>Download</button>'
     html = insert(html, download, download + '\n      <button id="market-send" hidden disabled>Export to Limdex</button>')
     html = html.replace("Drop Detection settings", "Settings").replace('aria-controls="settings-view"', 'aria-controls="preferences"')
@@ -142,21 +141,16 @@ def integration_payload(generated, text):
     start = popup.index("  mainView.style.display = 'block';", popup.index("function leaveSettings()"))
     end = popup.index("  if (refreshOnBack)", start)
     generated["popup.js"] = popup[:start] + "  showPreferences();\n" + popup[end:]
-    generated["popup.html"] = insert(html, "Copy or download them only when you choose.",
-        "You can also reuse matches on Deals and profiles. Catalog Setup adds optional export to Limdex on Windows.")
+    generated["popup.html"] = html
     generated["popup.css"] += "\n" + text("stores/chrome-options.css")
     generated["popup.js"] += "\n" + text("stores/chrome-options.js")
-    generated["consent.js"] = insert(generated["consent.js"], "await api.storage.local.set({ [key]: enabled });",
-        """await api.storage.local.set(enabled ? {[key]: true} : {[key]: false, reuseMatches:false});
-      if (!enabled) await chrome.permissions.remove({permissions:['nativeMessaging']}).catch(() => {});""")
 
 
 def firefox_apis(generated):
     """Firefox uses promise APIs and explicit optional data consent for native messaging."""
     permission = "{permissions:['nativeMessaging'], data_collection:['websiteContent','websiteActivity']}"
-    for name in ("consent.js", "popup.js", "pages.js", "bridge.js"):
+    for name in ("popup.js", "pages.js", "bridge.js"):
         generated[name] = generated[name].replace("chrome.", "browser.")
-    generated["consent.js"] = insert(generated["consent.js"], "{permissions:['nativeMessaging']}", permission)
     popup = insert(generated["popup.js"], "{permissions: ['nativeMessaging']}", permission)
     # Fail closed when Firefox's built-in data consent is unavailable or partially revoked.
     popup = insert(popup, "await browser.permissions.contains(permission);",
@@ -184,23 +178,14 @@ def payload(target):
     if len(lines) != len(html.splitlines()) - 1:
         raise ValueError("Expected one staging button")
     css = text("popup.css").replace("#btn-app-export", "#btn-copy")
-    html = insert("".join(lines), '<div class="theme-picker">', '<div class="theme-picker" hidden>')
-    html = insert(html, 'id="btn-settings"', 'id="btn-settings" hidden')
-    html = insert(html, '<div class="body" id="main-view">',
-                  text("stores/consent.html") + '\n  <div class="body" id="main-view" hidden>')
-    html = insert(html, '  </div>\n\n  <div class="body" id="settings-view"',
-                  '    <button type="button" id="turn-off" aria-label="Turn off filtering">Turn off</button>\n'
-                  '    <span class="hint" role="status" id="access-status"></span>\n'
-                  '  </div>\n\n  <div class="body" id="settings-view"')
-    html = insert(html, '<script src="popup.js">', '<script src="consent.js">')
+    html = "".join(lines)
     main = transform(standalone(text("content.js"), 4))
     popup = insert(standalone(text("popup.js"), 4),
                    "// bridge.js syncs rcfDropCfg into the page's localStorage as rcf_drop_cfg.)",
                    "// Only the isolated script reads settings to compute the result.)")
     generated = {
         "manifest.json": json.dumps(manifest(target), ensure_ascii=False, indent=2) + "\n",
-        "popup.html": html, "popup.css": css + "\n" + text("stores/consent.css"),
-        "consent.js": text("stores/consent.js"),
+        "popup.html": html, "popup.css": css,
         "popup.js": popup,
         "content.js": insert(text("stores/start-main.js"), "// STORE_FILTERS", main),
         "bridge.js": insert(text("stores/start-bridge.js"), "// STORE_BRIDGE", text("stores/bridge.js")),

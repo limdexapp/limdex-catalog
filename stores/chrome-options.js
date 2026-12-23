@@ -1,4 +1,3 @@
-// Runs only in the trusted extension popup, after filtering consent.
 function showPreferences() {
   mainView.style.display = 'none';
   document.getElementById('export-title').hidden = true;
@@ -74,8 +73,7 @@ document.getElementById('preferences-back').onclick = () => {
   const setup = 'Run Catalog Setup, then open Settings and choose Connect to Limdex.';
   const ready = '';
   async function allowed() {
-    return (await local.get('rcfConsentV1')).rcfConsentV1 === true &&
-      await chrome.permissions.contains(permission);
+    return await chrome.permissions.contains(permission);
   }
   async function verifyHost() {
     const response = await chrome.runtime.sendNativeMessage(host, {action:'ping'});
