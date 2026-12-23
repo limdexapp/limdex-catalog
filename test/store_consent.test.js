@@ -49,8 +49,7 @@ test('startup does not open the popup or activate the bridge without an explicit
     f.bridge();
     await settle();
     assert.equal(f.controls.consent.hidden, false);
-    f.controls['not-now'].click();
-    assert.match(f.controls['consent-status'].textContent, /off/);
+    assert.equal(f.controls['allow-filtering'].disabled === true, false);
     assert.deepEqual(f.scripts, []);
     assert.equal(f.context.started, undefined);
     assert.equal(f.changes.size, 1);

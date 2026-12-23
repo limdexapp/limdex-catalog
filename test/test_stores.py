@@ -21,7 +21,8 @@ class StorePackages(unittest.TestCase):
             self.assertNotIn('id="' + field + '"', main)
             self.assertIn('id="' + field + '"', settings)
         self.assertIn('id="market-send" hidden disabled', main)
-        self.assertIn('id="market-watch" hidden href="https://limdex.app/docs-catalog#catalog-import"', main)
+        self.assertNotIn("Watch guide", html)
+        self.assertIn('id="export-error" hidden', main)
         self.assertNotIn('id="market-send"', settings)
         self.assertNotIn('id="market-watch"', settings)
 
@@ -84,7 +85,7 @@ class StorePackages(unittest.TestCase):
             self.assertIn(b'<script src="consent.js">', files["popup.html"])
             self.assertNotIn(b'<script src="popup.js">', files["popup.html"])
             self.assertIn(b'id="main-view" hidden', files["popup.html"])
-            for control in ("allow-filtering", "not-now", "turn-off"):
+            for control in ("allow-filtering", "turn-off"):
                 self.assertIn(f'id="{control}"'.encode(), files["popup.html"])
             self.assertNotIn(b"rcf_drop_cfg", files["content.js"])
             self.assertNotIn(b"rcfDropCfg", files["content.js"])

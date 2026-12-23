@@ -16,7 +16,11 @@ async function popup({approve=true, missing=false, win=true, changed=false, alre
   const context = {
     btnSettings:{addEventListener(){}},
     navigator:{platform:win ? 'Win32' : 'Linux'},
-    document:{getElementById:key => (ui[key] ||= {hidden:true})},
+    setTimeout(){}, clearTimeout(){},
+    document:{getElementById:key => (ui[key] ||= {
+      hidden:true, classList:{add(){},remove(){}}, setAttribute(){}, removeAttribute(){}, focus(){},
+      querySelector:() => (ui.dismiss ||= {})
+    })},
     rawIds:['15','30'], exportRequest:1, exportActions:{}, MutationObserver:class {observe(){}},
     chrome:{storage:{local:{get:async () => ({rcfConsentV1:consent})}}, permissions,
       tabs:{query:async () => [{id:4}],sendMessage:async () => ({ids:changed?[1]:[15,30],filters:{}})},
@@ -36,7 +40,6 @@ test('ordinary use and denied permission never start the connector',async()=>{
   await ui['market-connect'].onclick();
   assert.deepEqual(messages,[]);
   assert.ok(ui['market-send'].hidden);
-  assert.ok(ui['market-watch'].hidden);
   assert.equal((await popup({win:false})).ui['market-connect'],undefined);
 });
 test('connect sends no IDs and send stages only after confirmation',async()=>{
@@ -45,13 +48,12 @@ test('connect sends no IDs and send stages only after confirmation',async()=>{
   await ui['market-connect'].onclick();
   assert.deepEqual(messages,[{action:'ping'}]);
   assert.ok(!ui['market-send'].hidden);
-  assert.ok(!ui['market-watch'].hidden);
   await ui['market-send'].onclick();
+  assert.equal(ui['market-send'].textContent,'Exported');
   assert.deepEqual(messages[2],{action:'stage',ids:[15,30],filters:{}});
   await ui['market-disconnect'].onclick();
   assert.equal(await permissions.contains(),false);
   assert.equal(ui['market-send'].hidden,true);
-  assert.equal(ui['market-watch'].hidden,true);
 });
 test('missing host rolls back permission, changed previews never send',async()=>{
   const broken=await popup({missing:true});
@@ -62,11 +64,14 @@ test('missing host rolls back permission, changed previews never send',async()=>
   await ui['market-send'].onclick();
   assert.deepEqual(messages,[{action:'ping'},{action:'ping'}]);
   assert.match(ui['send-result'].textContent,/Matches changed/);
+  assert.equal(ui['export-error'].hidden,false);
+  ui.dismiss.onclick();
+  assert.equal(ui['export-error'].hidden,true);
 });
 test('reopening after permission approval verifies the helper without exporting',async()=>{
   const {ui,messages}=await popup({alreadyGranted:true});
   assert.deepEqual(messages,[{action:'ping'}]);
-  assert.match(ui['market-status'].textContent,/^Ready\./);
+  assert.equal(ui['market-status'].textContent,'');
   const withoutConsent=await popup({alreadyGranted:true,consent:false});
   assert.deepEqual(withoutConsent.messages,[]);
   const missing=await popup({alreadyGranted:true,missing:true});

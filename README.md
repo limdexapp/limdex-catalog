@@ -6,7 +6,7 @@ Filter the Rolimon’s catalog, save setups and export matching item IDs. No des
 
 ## Catalog 1.4 for Chrome and Firefox
 
-Allow filtering and reload the catalog. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
+Enable filtering and reload the catalog. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
 
 To stage selections on Windows, use Market 0.2.5 or later for Firefox or 0.2.4 or later for Chrome. Enable the connector for your browser during setup or in **Settings → Extensions → Catalog**. Choose **Connect to Market** in Catalog settings and approve the optional permissions. **Send to Market** stages the displayed IDs and filter settings. Review the list before loading it. **Disconnect Market** revokes the browser permission. You can also remove the connector in Market settings.
 

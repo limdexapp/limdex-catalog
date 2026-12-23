@@ -6,7 +6,6 @@
   const consent = document.getElementById('consent');
   const status = document.getElementById('consent-status');
   const allow = document.getElementById('allow-filtering');
-  const decline = document.getElementById('not-now');
   const off = document.getElementById('turn-off');
   const main = document.getElementById('main-view');
   const error = document.getElementById('access-status');
@@ -46,7 +45,7 @@
     if (saving) return;
     saving = true;
     ++revision;
-    allow.disabled = decline.disabled = off.disabled = true;
+    allow.disabled = off.disabled = true;
     try {
       await api.storage.local.set({ [key]: enabled });
       if (enabled) start();
@@ -57,13 +56,10 @@
         : 'Could not turn off filtering. Try again or disable the extension.';
     } finally {
       saving = false;
-      allow.disabled = decline.disabled = off.disabled = false;
+      allow.disabled = off.disabled = false;
     }
   }
 
-  decline.addEventListener('click', () => {
-    status.textContent = 'Filtering is off. You can allow it here later.';
-  });
   allow.addEventListener('click', () => change(true));
   off.addEventListener('click', () => change(false));
   api.storage.onChanged.addListener((changes, area) => {

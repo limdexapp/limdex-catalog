@@ -52,19 +52,18 @@ document.getElementById('preferences-back').onclick = () => {
   const permission = {permissions: ['nativeMessaging']};
   const connect = document.getElementById('market-connect');
   const send = document.getElementById('market-send');
-  const watch = document.getElementById('market-watch');
   const disconnect = document.getElementById('market-disconnect');
   const message = document.getElementById('market-status');
   const result = document.getElementById('send-result');
-  const notice = document.getElementById('market-notice');
+  const error = document.getElementById('export-error');
+  const dismiss = error.querySelector('button');
+  dismiss.onclick = () => { error.hidden = true; send.focus(); };
+  let feedbackTimer;
   let busy = false;
   function state(allowed) {
-    if (!allowed) result.textContent = '';
+    if (!allowed) error.hidden = true;
     connect.hidden = allowed;
-    send.hidden = watch.hidden = disconnect.hidden = !allowed;
-    notice.textContent = allowed
-      ? 'Import your latest export from Market or Trades.'
-      : 'Export saves item IDs and filters for Market and Trades on this PC.';
+    send.hidden = disconnect.hidden = !allowed;
     document.getElementById('market-controls').hidden = false;
     syncButtons();
   }
@@ -73,7 +72,7 @@ document.getElementById('preferences-back').onclick = () => {
     disconnect.disabled = connect.disabled = busy;
   }
   const setup = 'Run Catalog Setup, then open Settings and choose Connect to Limdex.';
-  const ready = 'Ready. Choose Export to Limdex from the preview.';
+  const ready = '';
   async function allowed() {
     return (await local.get('rcfConsentV1')).rcfConsentV1 === true &&
       await chrome.permissions.contains(permission);
@@ -105,42 +104,46 @@ document.getElementById('preferences-back').onclick = () => {
       await chrome.permissions.remove(permission);
       if (await chrome.permissions.contains(permission)) throw new Error();
       state(false);
-      message.textContent = 'Disconnected. The latest export is still available in Limdex.';
+      message.textContent = 'Disconnected.';
     } catch { message.textContent = 'Could not disconnect. Check Chrome permissions.'; }
   };
   send.onclick = async () => {
     if (busy || !rawIds.length) return;
     const ids = rawIds.map(Number);
     const request = exportRequest;
-    let latest;
     const failed = text => {
-      const time = latest?.saved_at ? new Date(latest.saved_at * 1000).toLocaleString() : '';
-      result.textContent = text + (time ? ' Last successful export: ' + time + '.' : '');
+      error.hidden = false;
+      result.textContent = text;
     };
+    error.hidden = true;
+    clearTimeout(feedbackTimer);
+    send.classList.remove('done');
+    send.textContent = 'Export to Limdex';
+    send.setAttribute('aria-busy','true');
     busy = true;
     syncButtons();
-    result.textContent = 'Checking matches…';
     try {
-      if (!await allowed()) { state(false); result.textContent = 'Reconnect to Limdex in Settings.'; return; }
-      latest = (await chrome.runtime.sendNativeMessage(host, {action:'ping'}))?.latest;
+      if (!await allowed()) { state(false); failed('Reconnect in Settings'); return; }
+      await verifyHost();
       const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
       const snapshot = await chrome.tabs.sendMessage(tab.id, {type:'LIMDEX_STAGE_REQUEST'}).catch(() => null);
       if (request !== exportRequest || !snapshot?.filters || !Array.isArray(snapshot.ids) ||
           snapshot.ids.length !== ids.length || ids.some((id, i) => Number(snapshot.ids[i]) !== id)) {
-        failed('Matches changed. Reload the catalog and reopen this popup.');
+        failed('Matches changed. Reopen Catalog.');
         return;
       }
-      if (!await allowed() || request !== exportRequest) return;
+      if (!await allowed() || request !== exportRequest) return failed('Export failed');
       const response = await chrome.runtime.sendNativeMessage(host, {action:'stage', ids, filters:snapshot.filters});
       if (response?.ok && response.saved_at && response.count > 0) {
-        const time = new Date(response.saved_at * 1000).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-        result.textContent = response.count + (response.count === 1 ? ' item exported at ' : ' items exported at ') + time + '.';
-      } else {
-        latest = response?.latest || latest;
-        failed('Export failed. Check Catalog Setup and try again.');
-      }
-    } catch { failed(setup); }
-    finally { busy = false; syncButtons(); }
+        send.textContent = 'Exported';
+        send.classList.add('done');
+        feedbackTimer = setTimeout(() => {
+          send.classList.remove('done');
+          send.textContent = 'Export to Limdex';
+        }, 1800);
+      } else failed('Export failed');
+    } catch { failed('Export failed'); }
+    finally { send.removeAttribute('aria-busy'); busy = false; syncButtons(); }
   };
   new MutationObserver(syncButtons).observe(exportActions, {attributes:true, attributeFilter:['hidden']});
   chrome.permissions.onRemoved.addListener(change => {

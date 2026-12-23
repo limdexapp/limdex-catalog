@@ -1,4 +1,5 @@
-#consent h1 { font-size: 16px; margin: 0; }
+#allow-filtering { width:100%; }
+#consent summary { margin-top:10px; cursor:pointer; font-size:12px; }
 #consent p { margin: 10px 0; }
 #allow-filtering {
   border-color: var(--action-primary);
