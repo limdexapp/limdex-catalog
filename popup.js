@@ -453,7 +453,6 @@ function fillSettingsForm() {
     savedCfg = cfg;
     writeSettingsFields(cfg);
     saveSettings.disabled = dropCfgInitFailed;
-    if (!dropCfgInitFailed) document.getElementById('set-r0-low').focus();
   });
 }
 
