@@ -923,7 +923,7 @@ test('invalid thresholds and failed writes never get a saved receipt', async () 
   await flush();
   els['set-max-threshold'].value = '-1';
   els['btn-save-settings'].click();
-  assert.match(els['settings-status'].textContent, /positive threshold/);
+  assert.match(els['settings-status'].textContent, /max value above 0/);
   els['set-max-threshold'].value = '10000';
   els['btn-save-settings'].click();
   await flush();

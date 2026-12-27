@@ -34,7 +34,7 @@ document.getElementById('preferences-back').onclick = () => {
   local.get('reuseMatches').then(saved => {
     reuse.checked = saved.reuseMatches === true;
     reuse.disabled = false;
-  }).catch(() => { reuseStatus.textContent = 'Cannot read your preference.'; });
+  }).catch(() => { reuseStatus.textContent = 'Could not load setting.'; });
   reuse.onchange = async () => {
     reuse.disabled = true;
     try {
@@ -42,7 +42,7 @@ document.getElementById('preferences-back').onclick = () => {
       reuseStatus.textContent = 'Reload open Rolimon’s tabs.';
     } catch {
       reuse.checked = !reuse.checked;
-      reuseStatus.textContent = 'Could not save this setting.';
+      reuseStatus.textContent = 'Could not save.';
     } finally { reuse.disabled = false; }
   };
 
@@ -70,7 +70,7 @@ document.getElementById('preferences-back').onclick = () => {
     send.disabled = busy || !rawIds.length;
     disconnect.disabled = connect.disabled = busy;
   }
-  const setup = 'Run Catalog Setup, then open Settings and choose Connect to Limdex.';
+  const setup = 'Run Catalog Setup, then click Connect Limdex.';
   const ready = '';
   async function allowed() {
     return await chrome.permissions.contains(permission);

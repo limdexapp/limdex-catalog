@@ -57,39 +57,39 @@
 
   <div class="body" id="settings-view" style="display:none">
     <div class="ranges">
-      <span class="divider-label" id="ranges-label">Tolerance ranges</span>
+      <span class="divider-label" id="ranges-label">Value bands</span>
       <div class="range-head" aria-hidden="true">
-        <span>Min value</span><span>Max value</span><span>Tolerance</span>
+        <span>Min</span><span>Max</span><span>Tolerance</span>
       </div>
       <div class="range-row" role="group" aria-labelledby="ranges-label">
-        <input type="number" id="set-r0-low" aria-label="Band 1 value low">
-        <input type="number" id="set-r0-high" aria-label="Band 1 value high">
-        <input type="number" id="set-r0-tol" aria-label="Band 1 tolerance in Robux">
+        <input type="number" id="set-r0-low" aria-label="Band 1 min">
+        <input type="number" id="set-r0-high" aria-label="Band 1 max">
+        <input type="number" id="set-r0-tol" aria-label="Band 1 tolerance (Robux)">
       </div>
       <div class="range-row" role="group" aria-labelledby="ranges-label">
-        <input type="number" id="set-r1-low" aria-label="Band 2 value low">
-        <input type="number" id="set-r1-high" aria-label="Band 2 value high">
-        <input type="number" id="set-r1-tol" aria-label="Band 2 tolerance in Robux">
+        <input type="number" id="set-r1-low" aria-label="Band 2 min">
+        <input type="number" id="set-r1-high" aria-label="Band 2 max">
+        <input type="number" id="set-r1-tol" aria-label="Band 2 tolerance (Robux)">
       </div>
       <div class="range-row" role="group" aria-labelledby="ranges-label">
-        <input type="number" id="set-r2-low" aria-label="Band 3 value low">
-        <input type="number" id="set-r2-high" aria-label="Band 3 value high">
-        <input type="number" id="set-r2-tol" aria-label="Band 3 tolerance in Robux">
+        <input type="number" id="set-r2-low" aria-label="Band 3 min">
+        <input type="number" id="set-r2-high" aria-label="Band 3 max">
+        <input type="number" id="set-r2-tol" aria-label="Band 3 tolerance (Robux)">
       </div>
     </div>
 
-    <label class="divider-label" for="set-max-threshold">Maximum item value</label>
+    <label class="divider-label" for="set-max-threshold">Max item value</label>
     <input type="number" id="set-max-threshold">
 
-    <label class="divider-label" for="exception-search">Exclusions</label>
-    <input type="search" id="exception-search" placeholder="Search by name, acronym or ID" autocomplete="off" maxlength="160" aria-controls="exception-list">
-    <div id="exception-list" role="group" aria-label="Drop detection exclusions" hidden></div>
+    <label class="divider-label" for="exception-search">Excluded items</label>
+    <input type="search" id="exception-search" placeholder="Name, acronym, or ID" autocomplete="off" maxlength="160" aria-controls="exception-list">
+    <div id="exception-list" role="group" aria-label="Excluded items" hidden></div>
     <span class="hint" id="exception-status" role="status"></span>
-    <button type="button" id="retry-choices" hidden>Retry catalog</button>
+    <button type="button" id="retry-choices" hidden>Retry</button>
 
     <div class="actions">
       <button id="btn-close-settings">Back</button>
-      <button id="btn-reset-settings" title="Restore default thresholds and clear item exceptions">Reset</button>
+      <button id="btn-reset-settings" title="Reset bands and excluded items">Reset</button>
       <button id="btn-save-settings">Save</button>
     </div>
 

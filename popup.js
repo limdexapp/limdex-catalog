@@ -479,7 +479,7 @@ resetSettings.addEventListener('click', () => {
   writeSettingsFields(DROP_DEFAULTS);
   saveSettings.disabled = dropCfgInitFailed;
   settingsDirty = true;
-  settingsStatus.textContent = 'Defaults loaded. Save to apply.';
+  settingsStatus.textContent = 'Defaults ready. Click Save.';
 });
 
 function settingsError(message, field) {
@@ -500,15 +500,15 @@ async function saveSettingsForm() {
     const fields = ['low', 'high', 'tol'].map(key => document.getElementById('set-r' + i + '-' + key));
     if (fields.every(field => !field.value && !field.validity?.badInput)) continue;
     const invalid = fields.find(field => !field.value || !Number.isFinite(Number(field.value)) || Number(field.value) < 0);
-    if (invalid) { settingsError('Complete all three values in band ' + (i + 1) + '.', invalid); return; }
+    if (invalid) { settingsError('Fill all 3 fields in band ' + (i + 1) + '.', invalid); return; }
     const [low, high, tol] = fields.map(field => Number(field.value));
-    if (high < low) { settingsError('High must be at least low in band ' + (i + 1) + '.', fields[1]); return; }
+    if (high < low) { settingsError('Max must be ≥ min in band ' + (i + 1) + '.', fields[1]); return; }
     price_ranges.push({ low, high, tol });
   }
   const maxField = document.getElementById('set-max-threshold');
   const maxT = maxField.value ? Number(maxField.value) : DROP_DEFAULTS.max_value_threshold;
   if (maxField.validity?.badInput || !Number.isFinite(maxT) || maxT <= 0) {
-    settingsError('Enter a positive threshold.', maxField);
+    settingsError('Enter a max value above 0.', maxField);
     return;
   }
   const whitelist = [...excluded];
@@ -528,7 +528,7 @@ async function saveSettingsForm() {
     }
   } catch {
     settingsDirty = true;
-    settingsError('Could not save settings. Try again.');
+    settingsError('Could not save. Try again.');
   } finally {
     settingsSaving = resetSettings.disabled = saveSettings.disabled = false;
   }
