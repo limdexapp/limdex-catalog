@@ -55,7 +55,7 @@ class StorePackages(unittest.TestCase):
                 body = b"\n".join(files[n] for n in files if n.endswith((".html", ".js", ".json")))
                 forbidden = [b"localhost", b"127.0.0.1", b"activeTab", b"chrome.alarms", b"rcfSnapshotFilters",
                              b"document.cookie", b"eval(", b"new Function("]
-                self.assertEqual(manifest["version"], "1.4.1")
+                self.assertEqual(manifest["version"], "1.4.2")
                 self.assertEqual(manifest["optional_permissions"], ["nativeMessaging"])
                 self.assertEqual(len(manifest["content_scripts"]), 4)
                 for script in manifest["content_scripts"][2:]:

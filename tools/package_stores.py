@@ -12,7 +12,7 @@ else:
     from release_files import ROOT, check_path, revision
 
 TARGETS = ("chrome", "firefox")
-STORE_VERSION = "1.4.1"
+STORE_VERSION = "1.4.2"
 INTEGRATION_INPUTS = ("profile.js", "deals_uncap.js", "stores/chrome-pages.js", "stores/chrome-filters.js",
                  "stores/chrome-options.html", "stores/chrome-options.css", "stores/chrome-options.js")
 SHARED = ("icon16.png", "icon32.png", "icon48.png", "icon128.png", "palette.css",
