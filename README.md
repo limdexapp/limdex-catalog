@@ -1,75 +1,41 @@
 # Limdex Catalog
 
-Filter the Rolimon’s catalog, save setups and export matching item IDs. No desktop app is required.
+Filter the Rolimon’s catalog, save presets, and export matching item IDs on Chrome and Firefox.
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Guide](https://limdex.app/docs-catalog) · [Discord support](https://discord.gg/fBh9XFJJyP)
+[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-catalog/) · [Guide](https://limdex.app/docs-catalog) · [Discord](https://discord.gg/fBh9XFJJyP) · [Limdex Hub](https://github.com/limdexapp/limdex)
 
-## Catalog 1.4 for Chrome and Firefox
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/bhdhbhoeibkjhcajcpanjknkigcnkhmd?label=chrome)](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
+[![Firefox Add-ons](https://img.shields.io/amo/v/limdex-catalog?label=firefox)](https://addons.mozilla.org/firefox/addon/limdex-catalog/)
+[![Checks](https://github.com/limdexapp/limdex-catalog/actions/workflows/checks.yml/badge.svg)](https://github.com/limdexapp/limdex-catalog/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Reload the catalog after installation. To apply matching IDs to Deals or player profiles, open Settings and enable **Use matches on Deals and profiles** and reload the affected tabs. Filtering, Copy and Download work without Market.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.webp">
+  <img src="docs/screenshots/hero-dark.webp" alt="Limdex Catalog filtering the Rolimon’s catalog live">
+</picture>
 
-To stage selections on Windows, use Market 0.2.5 or later for Firefox or 0.2.4 or later for Chrome. Enable the connector for your browser during setup or in **Settings → Extensions → Catalog**. Choose **Connect to Market** in Catalog settings and approve the optional permissions. **Send to Market** stages the displayed IDs and filter settings. Review the list before loading it. **Disconnect Market** revokes the browser permission. You can also remove the connector in Market settings.
+- **Custom catalog filters:** filter Rolimon’s limiteds by sellers, owners, total copies, hoarded, and upmark.
+- **Drop Detection:** hide risky drops across fixed value tiers with searchable item exemptions.
+- **Deals & profiles:** apply saved catalog matches on Deals (`Catalog Filters`) and player profiles (`Catalog Limiteds`) when clicked.
+- **Export anywhere:** copy IDs, download text files, or send shortlists to Limdex Market and Trades via **Catalog Setup**.
 
-Existing store users keep their listing and saved preferences. If you used the manual edition, back up your filters and disable that copy before switching. Chrome keeps extension preferences separate by extension ID. Version 1.3.1 supports the catalog only.
+## Install
 
-[Store builds](stores/BUILD.md) · [Data and permissions](docs/store-privacy.md) · [Limdex projects](https://github.com/limdexapp/limdex)
+Add **Limdex Catalog** from the [Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-catalog/), then reload any open Rolimon’s tabs. No desktop app is required.
 
-## Legacy manual build
+Limdex is for ages 13+ (13–17 require parent or guardian review of the [Terms of Use](https://limdex.app/docs-terms)).
 
-For ages 13 and up. If you’re 13–17, a parent or guardian must review and accept the [terms](https://limdex.app/docs-terms.html) with you. See [privacy and removal](SECURITY.md#chrome-web-store-and-firefox-add-ons-builds). The following build and install steps cover the **separate Chrome companion ZIP**.
+## Build from source
 
-## Drop Detection exclusions
-
-Open the catalog and choose the gear in the popup. Search **Exclusions** by name, acronym or ID, choose an item and press **Save**. Choose a selected item again to remove its exemption. Exemptions keep items eligible for other filters. Drop Detection uses 41 fixed value tiers through 100,000, including tiers with no current listings.
-
-## Verify the source and ZIP
-
-Build Catalog from source to inspect the extension before loading it in Chrome. With repository access, check the owner and project against `limdexapp/limdex-catalog`. Start in an empty folder and save the commit ID.
-
-```powershell
-git clone https://github.com/limdexapp/limdex-catalog.git "Rolimons Extension"
-Set-Location -LiteralPath "Rolimons Extension"
-git rev-parse HEAD
-```
-
-Follow the instructions below to [build the extension](#build-and-test). In PowerShell, run these commands from the checkout where you built the ZIP.
-
-```powershell
-(Get-FileHash -Algorithm SHA256 .\build\rolimons-extension.zip).Hash
-Get-Content -LiteralPath .\build\rolimons-extension.zip.sha256
-```
-
-On macOS, run `shasum -a 256 build/rolimons-extension.zip`. On Linux, use `sha256sum build/rolimons-extension.zip`. Compare the result with `build/rolimons-extension.zip.sha256`.
-
-Compare all 64 hexadecimal characters before extracting. Check that `commit` in the extracted `BUILD.json` matches the revision you built. Stop if either check fails. A matching hash alone cannot identify the publisher.
-
-## Install in Chrome
-
-1. Extract the ZIP into a new `Rolimons Extension` folder outside the checkout. On `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the folder containing `manifest.json`.
-2. Reload the Rolimon’s catalog. Set **Custom Filters**, open the extension and check the ID preview. Choose **Copy** or **Download**.
-
-If you use Limdex Market, open **Settings → Extensions** to check the connection. While Chrome is running, Catalog sends a [local availability signal](SECURITY.md#limdex-catalog-data-boundaries) about once a minute. Market shows **Adurite Deals → Catalog** when it detects Catalog or has staged items. You can still review saved items after you close Chrome.
-
-## Optional Windows staging
-
-Adurite features in Market are for adults **18+** only. Detection works without a staging host. To send items from Chrome to Market, set up the host separately.
-
-The old v1.2.2 installer attempts registration for several browsers and machine-wide locations. For current-user Chrome registration, [build the current source](#build-and-test) and check that the extracted folder includes both `register_host.py` and `uninstall_host.bat`.
-
-1. Place `Rolimons Extension` beside `Rolimons Ecosystem` before loading this build in Chrome. Moving it can change its assigned ID.
-2. With Python 3.12 on PATH, run `install_host.bat` from that folder. When prompted, enter the ID for your unpacked Limdex Catalog on `chrome://extensions`. Restart Chrome and reload the catalog.
-3. **Stage** writes a pending list to Market. In **Adurite Deals → Catalog**, choose **Load staged items** to apply it.
-
-Catalog does not need Credential Sync. See [permissions and removal](SECURITY.md).
-
-## Build and test
-
-Run these commands in the repository root with Node.js 22 or newer and Python 3.12. The packager writes `build/rolimons-extension.zip`.
+With Node.js 22+ and Python 3.12 from this repository’s root:
 
 ```powershell
 node --test test/*.test.js
 python -m unittest discover -s test
-python tools/package_extension.py
+python tools/package_stores.py
 ```
 
-[History](https://github.com/limdexapp/limdex-catalog/commits/main/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Third-party terms](docs/attribution.md)
+See [store builds](stores/BUILD.md) for Chrome/Firefox store packaging and [Catalog Setup](https://limdex.app/docs-catalog) for Windows export integration. Run `python tools/package_extension.py` for the legacy unpacked Chrome companion (`install_host.bat` / `uninstall_host.bat`).
+
+[Architecture](docs/architecture.md) · [Store Privacy](docs/store-privacy.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
