@@ -2,7 +2,7 @@
 
 Filter the Rolimon’s catalog, save presets, and export matching item IDs on Chrome and Firefox.
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-catalog/) · [Guide](https://limdex.app/docs-catalog) · [Discord](https://discord.gg/fBh9XFJJyP) · [Limdex Hub](https://github.com/limdexapp/limdex)
+[Chrome Web Store](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-catalog/) · [Watch Demo](https://youtu.be/97THMZBhzEc) · [Guide](https://limdex.app/docs-catalog) · [Discord](https://discord.gg/fBh9XFJJyP) · [Limdex Hub](https://github.com/limdexapp/limdex)
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/bhdhbhoeibkjhcajcpanjknkigcnkhmd?label=chrome)](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
 [![Firefox Add-ons](https://img.shields.io/amo/v/limdex-catalog?label=firefox)](https://addons.mozilla.org/firefox/addon/limdex-catalog/)
